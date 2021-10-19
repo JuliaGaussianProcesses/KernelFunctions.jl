@@ -1,9 +1,10 @@
-# Delta is not following the PreMetric rules since d(x, x) == 1
-struct Delta <: Distances.UnionPreMetric end
+struct Delta <: AbstractBinaryOp end
 
-(dist::Delta)(a, b) = a == b
-
-Base.@propagate_inbounds function (dist::Delta)(a::AbstractArray, b::AbstractArray)
+# Basic definitions
+(dist::Delta)(a::Number, b::Number) = a == b
+Base.@propagate_inbounds function (dist::Delta)(
+    a::AbstractArray{<:Number}, b::AbstractArray{<:Number}
+)
     @boundscheck if length(a) != length(b)
         throw(
             DimensionMismatch(
@@ -13,5 +14,3 @@ Base.@propagate_inbounds function (dist::Delta)(a::AbstractArray, b::AbstractArr
     end
     return a == b
 end
-
-Distances.result_type(::Delta, Ta::Type, Tb::Type) = Bool
