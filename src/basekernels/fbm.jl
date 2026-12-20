@@ -25,22 +25,25 @@ FBMKernel(; h::Real=0.5) = FBMKernel(h)
 @functor FBMKernel
 
 function (κ::FBMKernel)(x::AbstractVector{<:Real}, y::AbstractVector{<:Real})
-    modX = sum(abs2, x)
-    modY = sum(abs2, y)
-    modXY = sqeuclidean(x, y)
-    h = only(κ.h)
-    return (modX^h + modY^h - modXY^h) / 2
+    return _fbm(sum(abs2, x), sum(abs2, y), sqeuclidean(x, y), only(κ.h))
 end
 
 function (κ::FBMKernel)(x::Real, y::Real)
-    return (abs2(x)^only(κ.h) + abs2(y)^only(κ.h) - abs2(x - y)^only(κ.h)) / 2
+    return _fbm(abs2(x), abs2(y), abs2(x - y), only(κ.h))
 end
 
 function Base.show(io::IO, κ::FBMKernel)
     return print(io, "Fractional Brownian Motion Kernel (h = ", only(κ.h), ")")
 end
 
-_fbm(modX, modY, modXY, h) = (modX^h + modY^h - modXY^h) / 2
+_fbm(modX, modY, modXY, h) = (modX^h + modY^h - _pow_sqdist(modXY, h)) / 2
+
+# `d^h` for a squared distance `d ≥ 0`, without a derivative at `d == 0`. There the
+# derivative of `d^h` is infinite for `h < 1`. A distance that is a constant zero, such as
+# the diagonal that `pairwise` fills in, then turns its zero perturbation into `NaN` in
+# forward-mode broadcasting (ReverseDiff ≥ 1.18.6, JuliaDiff/ReverseDiff.jl#340).
+# `zero(d)^h` keeps the value `0^h` for every `h`, including `h == 0`.
+_pow_sqdist(d, h) = d > zero(d) ? d^h : zero(d)^h
 
 _mod(x::AbstractVector{<:Real}) = abs2.(x)
 _mod(x::AbstractVector{<:AbstractVector{<:Real}}) = sum.(abs2, x)
