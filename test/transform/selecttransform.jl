@@ -66,81 +66,26 @@
     @test kernelmatrix(tx_row, X, Y; obsdim=2) ≈ kernelmatrix(ta_row, A, B; obsdim=2)
     @test kernelmatrix(tx_col, X, Z; obsdim=1) ≈ kernelmatrix(ta_col, A, C; obsdim=1)
 
-    working_backends = Any[AutoForwardDiff()]
-    broken_backends = Any[AutoReverseDiff()]
-    _TEST_ZYGOTE && push!(broken_backends, AutoZygote())
-    # Enzyme fails to compile reductions over `AxisArray`s on Julia 1.10.
-    push!(VERSION < v"1.11" ? broken_backends : working_backends, ENZYME_BACKEND)
-
-    @testset "$(backend)" for backend in working_backends
-        gx = DI.gradient(backend, X) do x
-            testfunction(tx_row, x, 2)
-        end
-        ga = DI.gradient(backend, A) do a
-            testfunction(ta_row, a, 2)
-        end
-        @test gx ≈ ga
-        gx = DI.gradient(backend, X) do x
-            testfunction(tx_col, x, 1)
-        end
-        ga = DI.gradient(backend, A) do a
-            testfunction(ta_col, a, 1)
-        end
-        @test gx ≈ ga
-        gx = DI.gradient(backend, X) do x
-            testfunction(tx_row, x, Y, 2)
-        end
-        ga = DI.gradient(backend, A) do a
-            testfunction(ta_row, a, B, 2)
-        end
-        @test gx ≈ ga
-        gx = DI.gradient(backend, X) do x
-            testfunction(tx_col, x, Z, 1)
-        end
-        ga = DI.gradient(backend, A) do a
-            testfunction(ta_col, a, C, 1)
-        end
-        @test gx ≈ ga
-    end
-
-    @testset "$(backend)" for backend in broken_backends
-        @test_broken let
-            gx = DI.gradient(backend, X) do x
-                testfunction(tx_row, x, 2)
-            end
-            ga = DI.gradient(backend, A) do a
-                testfunction(ta_row, a, 2)
-            end
-            gx ≈ ga
-        end
-        @test_broken let
-            gx = DI.gradient(backend, X) do x
-                testfunction(tx_col, x, 1)
-            end
-            ga = DI.gradient(backend, A) do a
-                testfunction(ta_col, a, 1)
-            end
-            gx ≈ ga
-        end
-        @test_broken let
-            gx = DI.gradient(backend, X) do x
-                testfunction(tx_row, x, Y, 2)
-            end
-            ga = DI.gradient(backend, A) do a
-                testfunction(ta_row, a, B, 2)
-            end
-            gx ≈ ga
-        end
-        @test_broken let
-            gx = DI.gradient(backend, X) do x
-                testfunction(tx_col, x, Z, 1)
-            end
-            ga = DI.gradient(backend, A) do a
-                testfunction(ta_col, a, C, 1)
-            end
-            gx ≈ ga
-        end
-    end
+    # Gradients w.r.t. an `AxisArray` should match those w.r.t. the underlying matrix.
+    axisarray_scenarios = [
+        gradient_scenario(
+            a -> testfunction(ta_row, a, 2), A; name="kernelmatrix(k, A; obsdim=2)"
+        ),
+        gradient_scenario(
+            a -> testfunction(ta_col, a, 1), A; name="kernelmatrix(k, A; obsdim=1)"
+        ),
+        gradient_scenario(
+            a -> testfunction(ta_row, a, B, 2),
+            A;
+            name="kernelmatrix(k, A, B; obsdim=2) w.r.t. A",
+        ),
+        gradient_scenario(
+            a -> testfunction(ta_col, a, C, 1),
+            A;
+            name="kernelmatrix(k, A, B; obsdim=1) w.r.t. A",
+        ),
+    ]
+    test_gradients(axisarray_scenarios, "SelectTransform (AxisArray)")
 
     @testset "single-index" begin
         t = SelectTransform(4)

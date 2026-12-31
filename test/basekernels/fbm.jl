@@ -13,7 +13,7 @@
 
     test_interface(k; rtol=1e-5)
     @test repr(k) == "Fractional Brownian Motion Kernel (h = $(h))"
-    test_ADs(FBMKernel; backends=[AutoForwardDiff(), AutoReverseDiff(), ENZYME_BACKEND])
+    test_ADs(FBMKernel)
 
     @testset "scalar inputs" begin
         x, y = rand(rng, 2)

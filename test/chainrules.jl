@@ -23,7 +23,7 @@
                 ),
             )
         end
-        test_gradients(scenarios; backends=[AutoZygote()])
+        test_gradients(scenarios, "Distances"; backends=[AutoZygote()])
     else
         @test_broken false  # Zygote not supported on Julia >= 1.12
     end
