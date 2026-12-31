@@ -66,70 +66,71 @@
     @test kernelmatrix(tx_row, X, Y; obsdim=2) ≈ kernelmatrix(ta_row, A, B; obsdim=2)
     @test kernelmatrix(tx_col, X, Z; obsdim=1) ≈ kernelmatrix(ta_col, A, C; obsdim=1)
 
-    @testset "$(AD)" for AD in [:ForwardDiff]
-        gx = gradient(AD, X) do x
+    @testset "$(backend)" for backend in [AutoForwardDiff()]
+        gx = DI.gradient(backend, X) do x
             testfunction(tx_row, x, 2)
         end
-        ga = gradient(AD, A) do a
+        ga = DI.gradient(backend, A) do a
             testfunction(ta_row, a, 2)
         end
         @test gx ≈ ga
-        gx = gradient(AD, X) do x
+        gx = DI.gradient(backend, X) do x
             testfunction(tx_col, x, 1)
         end
-        ga = gradient(AD, A) do a
+        ga = DI.gradient(backend, A) do a
             testfunction(ta_col, a, 1)
         end
         @test gx ≈ ga
-        gx = gradient(AD, X) do x
+        gx = DI.gradient(backend, X) do x
             testfunction(tx_row, x, Y, 2)
         end
-        ga = gradient(AD, A) do a
+        ga = DI.gradient(backend, A) do a
             testfunction(ta_row, a, B, 2)
         end
         @test gx ≈ ga
-        gx = gradient(AD, X) do x
+        gx = DI.gradient(backend, X) do x
             testfunction(tx_col, x, Z, 1)
         end
-        ga = gradient(AD, A) do a
+        ga = DI.gradient(backend, A) do a
             testfunction(ta_col, a, C, 1)
         end
         @test gx ≈ ga
     end
 
-    @testset "$(AD)" for AD in (_TEST_ZYGOTE ? [:ReverseDiff, :Zygote] : [:ReverseDiff])
+    broken_backends = _TEST_ZYGOTE ? [AutoReverseDiff(), AutoZygote()] : [AutoReverseDiff()]
+    @testset "$(backend)" for backend in broken_backends
         @test_broken let
-            gx = gradient(AD, X) do x
+            gx = DI.gradient(backend, X) do x
                 testfunction(tx_row, x, 2)
             end
-            ga = gradient(AD, A) do a
+            ga = DI.gradient(backend, A) do a
                 testfunction(ta_row, a, 2)
             end
             gx ≈ ga
         end
         @test_broken let
-            gx = gradient(AD, X) do x
+            gx = DI.gradient(backend, X) do x
                 testfunction(tx_col, x, 1)
             end
-            ga = gradient(AD, A) do a
+            ga = DI.gradient(backend, A) do a
                 testfunction(ta_col, a, 1)
             end
             gx ≈ ga
         end
         @test_broken let
-            gx = gradient(AD, X) do x
+            gx = DI.gradient(backend, X) do x
                 testfunction(tx_row, x, Y, 2)
             end
-            ga = gradient(AD, A) do a
+            ga = DI.gradient(backend, A) do a
                 testfunction(ta_row, a, B, 2)
             end
             gx ≈ ga
         end
         @test_broken let
-            gx = gradient(AD, X) do x
+            gx = DI.gradient(backend, X) do x
                 testfunction(tx_col, x, Z, 1)
             end
-            ga = gradient(AD, A) do a
+            ga = DI.gradient(backend, A) do a
                 testfunction(ta_col, a, C, 1)
             end
             gx ≈ ga
