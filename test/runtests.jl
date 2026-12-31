@@ -206,4 +206,7 @@ include("test_utils.jl")
             )
         end
     end
+
+    # Has to happen inside of the outermost test set, which throws if any test failed.
+    write_ad_results(GROUP)
 end

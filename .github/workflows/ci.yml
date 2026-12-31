@@ -45,6 +45,13 @@ jobs:
           coverage: ${{ matrix.version == 'lts' && matrix.os == 'ubuntu-latest' }}
         env:
           GROUP: ${{ matrix.group }}
+          AD_RESULTS_DIR: ${{ github.workspace }}/ad_results
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ad-results-${{ matrix.version }}-${{ matrix.group }}
+          path: ad_results
+          if-no-files-found: ignore
       - uses: julia-actions/julia-processcoverage@v1
         if: matrix.version == 'lts' && matrix.os == 'ubuntu-latest'
       - name: Send coverage to CodeCov
@@ -54,3 +61,17 @@ jobs:
           files: lcov.info
           token: ${{ secrets.CODECOV_TOKEN }} # required
           fail_ci_if_error: false # e.g. Dependabot PRs have no access to the token
+
+  # Rebuild the documentation of the master branch with the AD results of this run.
+  update-ad-support:
+    name: Update AD support table
+    needs: test
+    if: always() && github.event_name == 'push' && needs.test.result != 'cancelled'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run docs.yml --ref master -f ci_run_id=${{ github.run_id }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

@@ -9,6 +9,10 @@ using PDMats, Kronecker  # we have to load all optional packages to generate the
 
 JuliaGPsDocs.generate_examples(KernelFunctions)
 
+### Generate the page about AD support
+include("ad_support.jl")
+generate_ad_support()
+
 ### Build documentation
 using Documenter
 
@@ -36,6 +40,7 @@ makedocs(;
         "transform.md",
         "metrics.md",
         "create_kernel.md",
+        "Automatic differentiation" => "ad_support.md",
         "API" => "api.md",
         "Design" => "design.md",
         "Examples" => JuliaGPsDocs.find_generated_examples(KernelFunctions),
@@ -44,7 +49,9 @@ makedocs(;
     doctestfilters=JuliaGPsDocs.DOCTEST_FILTERS,
 )
 
-deploydocs(; repo="github.com/JuliaGaussianProcesses/KernelFunctions.jl.git", push_preview=true)
+deploydocs(;
+    repo="github.com/JuliaGaussianProcesses/KernelFunctions.jl.git", push_preview=true
+)
 
 # Remove JuliaGPsDocs (when running locally, we don't want to accidentally commit it)
 Pkg.rm("JuliaGPsDocs")

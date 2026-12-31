@@ -101,13 +101,39 @@ backend_name(backend) = replace(string(nameof(typeof(backend))), r"^Auto" => "")
 ad_name(k::Kernel) = string(nameof(typeof(k)))
 ad_name(k::TransformedKernel) = string(nameof(typeof(k.transform)))
 
-function is_known_failure(kernel, backend, scenario)
-    return any(KNOWN_AD_FAILURES) do failure
+"""Entry of `KNOWN_AD_FAILURES` that applies to `scenario`, or `nothing`."""
+function known_failure(kernel, backend, scenario)
+    i = findfirst(KNOWN_AD_FAILURES) do failure
         return failure.affected &&
                failure.kernel == kernel &&
                failure.backend == backend_name(backend) &&
                occursin(failure.scenario, scenario)
     end
+    return i === nothing ? nothing : KNOWN_AD_FAILURES[i]
+end
+
+# Outcomes of all AD tests, from which the documentation page about AD support is generated.
+const AD_RESULTS = NamedTuple[]
+
+"""
+Write `AD_RESULTS` to a tab-separated file in the directory `AD_RESULTS_DIR`, if this
+environment variable is set.
+"""
+function write_ad_results(group)
+    dir = get(ENV, "AD_RESULTS_DIR", "")
+    (isempty(dir) || isempty(AD_RESULTS)) && return nothing
+    julia = "$(VERSION.major).$(VERSION.minor)"
+    open(joinpath(mkpath(dir), "$julia-$(isempty(group) ? "all" : group).tsv"), "w") do io
+        println(
+            io, join(("julia", "kernel", "backend", "scenario", "status", "reason"), '\t')
+        )
+        for r in AD_RESULTS
+            println(
+                io, join((julia, r.kernel, r.backend, r.scenario, r.status, r.reason), '\t')
+            )
+        end
+    end
+    return nothing
 end
 
 # Test set that collects the results of all nested test sets without reporting them.
@@ -160,8 +186,21 @@ function test_gradients(scenarios, kernel; backends=DEFAULT_BACKENDS)
         @testset "$(backend_name(backend))" for backend in backends
             @testset "$(scenario.name)" for scenario in scenarios
                 results = gradient_results(backend, scenario)
-                if is_known_failure(kernel, backend, scenario.name)
-                    @test_broken ad_status(results) === :ok
+                status = ad_status(results)
+                failure = known_failure(kernel, backend, scenario.name)
+                reason = failure === nothing ? "" : failure.reason
+                push!(
+                    AD_RESULTS,
+                    (;
+                        kernel,
+                        backend=backend_name(backend),
+                        scenario=scenario.name,
+                        status,
+                        reason,
+                    ),
+                )
+                if failure !== nothing
+                    @test_broken status === :ok
                 else
                     foreach(r -> Test.record(Test.get_testset(), r), results)
                 end
