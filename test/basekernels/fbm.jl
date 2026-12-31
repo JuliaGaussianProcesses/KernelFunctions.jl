@@ -13,7 +13,7 @@
 
     test_interface(k; rtol=1e-5)
     @test repr(k) == "Fractional Brownian Motion Kernel (h = $(h))"
-    test_ADs(FBMKernel; ADs=[:ForwardDiff, :ReverseDiff])
+    test_ADs(FBMKernel; backends=[AutoForwardDiff(), AutoReverseDiff()])
 
     @testset "scalar inputs" begin
         x, y = rand(rng, 2)
@@ -42,8 +42,8 @@
         # Gradient with respect to coinciding inputs: only the `x` norm contributes.
         x = rand(rng, 3)
         expected = h * sum(abs2, x)^(h - 1) * x
-        for AD in (:ForwardDiff, :ReverseDiff)
-            @test gradient(z -> k(z, x), AD, x) ≈ expected
+        for backend in (AutoForwardDiff(), AutoReverseDiff())
+            @test DI.gradient(z -> k(z, x), backend, x) ≈ expected
         end
     end
 
@@ -52,7 +52,14 @@
     if _TEST_ZYGOTE
         f(x, y) = x^y
         @test_broken !isinf(
-            Zygote.gradient((x, y) -> sum(f.(x, y)), zeros(1), fill(0.9, 1))[1][1]
+            only(
+                DI.gradient(
+                    (x, y) -> sum(f.(x, y)),
+                    AutoZygote(),
+                    zeros(1),
+                    DI.Constant(fill(0.9, 1)),
+                ),
+            ),
         )
     end
 end

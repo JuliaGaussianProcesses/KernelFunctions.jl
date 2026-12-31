@@ -1,6 +1,5 @@
 @testset "slfm" begin
     rng = MersenneTwister(123)
-    FDM = FiniteDifferences.central_fdm(5, 1)
     N = 6
     in_dim = 3
     out_dim = 4

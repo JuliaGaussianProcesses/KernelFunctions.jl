@@ -5,21 +5,25 @@
     r = rand(rng, 5)
 
     if _TEST_ZYGOTE
-        compare_gradient(:Zygote, [x, y]) do xy
-            Euclidean()(xy[1], xy[2])
+        dists = (
+            Euclidean(),
+            SqEuclidean(),
+            KernelFunctions.DotProduct(),
+            KernelFunctions.Delta(),
+            KernelFunctions.Sinus(r),
+        )
+        scenarios = Scenario[]
+        for d in dists
+            name = string(nameof(typeof(d)))
+            push!(scenarios, gradient_scenario(d, x, DI.Constant(y); name="$name w.r.t. x"))
+            push!(
+                scenarios,
+                gradient_scenario(
+                    (y, x) -> d(x, y), y, DI.Constant(x); name="$name w.r.t. y"
+                ),
+            )
         end
-        compare_gradient(:Zygote, [x, y]) do xy
-            SqEuclidean()(xy[1], xy[2])
-        end
-        compare_gradient(:Zygote, [x, y]) do xy
-            KernelFunctions.DotProduct()(xy[1], xy[2])
-        end
-        compare_gradient(:Zygote, [x, y]) do xy
-            KernelFunctions.Delta()(xy[1], xy[2])
-        end
-        compare_gradient(:Zygote, [x, y]) do xy
-            KernelFunctions.Sinus(r)(xy[1], xy[2])
-        end
+        test_gradients(scenarios; backends=[AutoZygote()])
     else
         @test_broken false  # Zygote not supported on Julia >= 1.12
     end
