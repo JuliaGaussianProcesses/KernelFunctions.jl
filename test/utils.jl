@@ -55,13 +55,17 @@
 
         if _TEST_ZYGOTE
             let
-                @test Zygote.pullback(ColVecs, X)[1] == DX
-                DX, back = Zygote.pullback(ColVecs, X)
-                @test back((X=ones(size(X)),))[1] == ones(size(X))
+                y, (dX,) = DI.value_and_pullback(
+                    ColVecs, AutoZygote(), X, ((X=ones(size(X)),),)
+                )
+                @test y == DX
+                @test dX == ones(size(X))
 
-                @test Zygote.pullback(DX -> DX.X, DX)[1] == X
-                X_, back = Zygote.pullback(DX -> DX.X, DX)
-                @test back(ones(size(X)))[1].X == ones(size(X))
+                y, (dDX,) = DI.value_and_pullback(
+                    DX -> DX.X, AutoZygote(), DX, (ones(size(X)),)
+                )
+                @test y == X
+                @test dDX.X == ones(size(X))
             end
 
         else
@@ -102,13 +106,17 @@
 
         if _TEST_ZYGOTE
             let
-                @test Zygote.pullback(RowVecs, X)[1] == DX
-                DX, back = Zygote.pullback(RowVecs, X)
-                @test back((X=ones(size(X)),))[1] == ones(size(X))
+                y, (dX,) = DI.value_and_pullback(
+                    RowVecs, AutoZygote(), X, ((X=ones(size(X)),),)
+                )
+                @test y == DX
+                @test dX == ones(size(X))
 
-                @test Zygote.pullback(DX -> DX.X, DX)[1] == X
-                X_, back = Zygote.pullback(DX -> DX.X, DX)
-                @test back(ones(size(X)))[1].X == ones(size(X))
+                y, (dDX,) = DI.value_and_pullback(
+                    DX -> DX.X, AutoZygote(), DX, (ones(size(X)),)
+                )
+                @test y == X
+                @test dDX.X == ones(size(X))
             end
         else
             @test_broken false  # Zygote not supported on Julia >= 1.12

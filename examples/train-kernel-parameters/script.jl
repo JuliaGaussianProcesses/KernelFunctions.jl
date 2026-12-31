@@ -3,10 +3,10 @@
 # Here we show a few ways to train (optimize) the kernel (hyper)parameters at the example of kernel-based regression using KernelFunctions.jl.
 # All options are functionally identical, but differ a little in readability, dependencies, and computational cost.
 
-# We load KernelFunctions and some other packages. Note that while we use `Zygote` for automatic differentiation and `Flux.optimise` for optimization, you should be able to replace them with your favourite autodiff framework or optimizer.
+# We load KernelFunctions and some other packages. Gradients are computed through [DifferentiationInterface.jl](https://github.com/JuliaDiff/DifferentiationInterface.jl), so you can swap `Zygote` for your favourite autodiff framework by changing `backend` below. Likewise, `Flux.optimise` can be replaced by any optimizer.
 
 # !!! note
-#     Zygote is not expected to work on Julia ≥ 1.12. Use a different AD package for
+#     Zygote is not expected to work on Julia ≥ 1.12. Use a different `backend` for
 #     Julia ≥ 1.12, or use Julia 1.11 to run this example.
 
 using KernelFunctions
@@ -16,9 +16,13 @@ using Plots
 using BenchmarkTools
 using Flux
 using Flux: Optimise
-using Zygote
+using DifferentiationInterface: DifferentiationInterface as DI, AutoZygote
+using Zygote: Zygote
 using Random: seed!
 seed!(42);
+
+backend = AutoZygote()
+nothing #hide
 
 # ## Data Generation
 # We generate a toy dataset in 1 dimension:
@@ -41,7 +45,7 @@ plot!(x_test, sinc; label="true function")
 # in each evaluation of the cost function. This is similar to the approach taken in
 # [Stheno.jl](https://github.com/JuliaGaussianProcesses/Stheno.jl).
 
-# To train the kernel parameters via [Zygote.jl](https://github.com/FluxML/Zygote.jl),
+# To train the kernel parameters via automatic differentiation,
 # we need to create a function creating a kernel from an array.
 # A simple way to ensure that the kernel parameters are positive
 # is to optimize over the logarithm of the parameters.
@@ -90,7 +94,7 @@ loss(θ)
 @benchmark let
     θ = log.(p0)
     opt = Optimise.AdaGrad(0.5)
-    grads = only((Zygote.gradient(loss, θ)))
+    grads = DI.gradient(loss, backend, θ)
     Optimise.update!(opt, θ, grads)
 end
 
@@ -105,7 +109,7 @@ nothing #hide
 
 anim = Animation()
 for i in 1:15
-    grads = only((Zygote.gradient(loss, θ)))
+    grads = DI.gradient(loss, backend, θ)
     Optimise.update!(opt, θ, grads)
     scatter(
         x_train, y_train; lab="data", title="i = $(i), Loss = $(round(loss(θ), digits = 4))"
@@ -169,7 +173,7 @@ nothing #hide
 @benchmark let
     θ = flat_θ[:]
     opt = Optimise.AdaGrad(0.5)
-    grads = (Zygote.gradient(loss ∘ unflatten, θ))[1]
+    grads = DI.gradient(loss ∘ unflatten, backend, θ)
     Optimise.update!(opt, θ, grads)
 end
 
@@ -179,7 +183,7 @@ end
 
 opt = Optimise.AdaGrad(0.5)
 for i in 1:15
-    grads = (Zygote.gradient(loss ∘ unflatten, flat_θ))[1]
+    grads = DI.gradient(loss ∘ unflatten, backend, flat_θ)
     Optimise.update!(opt, flat_θ, grads)
 end
 nothing #hide
@@ -222,7 +226,7 @@ nothing #hide
 # Cost for one step
 
 @benchmark let θt = θ[:], optt = Optimise.AdaGrad(0.5)
-    grads = only((Zygote.gradient(loss, θt)))
+    grads = DI.gradient(loss, backend, θt)
     Optimise.update!(optt, θt, grads)
 end
 
@@ -240,7 +244,7 @@ nothing #hide
 # Optimize
 
 for i in 1:15
-    grads = only((Zygote.gradient(loss, θ)))
+    grads = DI.gradient(loss, backend, θ)
     Optimise.update!(opt, θ, grads)
 end
 nothing #hide
