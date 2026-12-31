@@ -7,10 +7,14 @@ const _TEST_ZYGOTE = VERSION < v"1.12"
 
 const FD_BACKEND = AutoFiniteDifferences(; fdm=FiniteDifferences.central_fdm(5, 1))
 
+const ENZYME_BACKEND = AutoEnzyme(;
+    mode=Enzyme.set_runtime_activity(Enzyme.Reverse), function_annotation=Enzyme.Const
+)
+
 const DEFAULT_BACKENDS = if _TEST_ZYGOTE
-    [AutoZygote(), AutoForwardDiff(), AutoReverseDiff()]
+    [AutoZygote(), AutoForwardDiff(), AutoReverseDiff(), ENZYME_BACKEND]
 else
-    [AutoForwardDiff(), AutoReverseDiff()]
+    [AutoForwardDiff(), AutoReverseDiff(), ENZYME_BACKEND]
 end
 
 # Helper functions for kernel matrix tests

@@ -66,7 +66,7 @@
     @test kernelmatrix(tx_row, X, Y; obsdim=2) ≈ kernelmatrix(ta_row, A, B; obsdim=2)
     @test kernelmatrix(tx_col, X, Z; obsdim=1) ≈ kernelmatrix(ta_col, A, C; obsdim=1)
 
-    @testset "$(backend)" for backend in [AutoForwardDiff()]
+    @testset "$(backend)" for backend in [AutoForwardDiff(), ENZYME_BACKEND]
         gx = DI.gradient(backend, X) do x
             testfunction(tx_row, x, 2)
         end

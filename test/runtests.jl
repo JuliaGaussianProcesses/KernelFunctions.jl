@@ -13,12 +13,14 @@ using SpecialFunctions
 using StaticArrays
 using Statistics
 using Test
+using Enzyme: Enzyme
 using Zygote: Zygote
 using ForwardDiff: ForwardDiff
 using ReverseDiff: ReverseDiff
 using FiniteDifferences: FiniteDifferences
 using Compat: only
-using ADTypes: AutoForwardDiff, AutoReverseDiff, AutoZygote, AutoFiniteDifferences
+using ADTypes:
+    AutoEnzyme, AutoForwardDiff, AutoReverseDiff, AutoZygote, AutoFiniteDifferences
 using DifferentiationInterface: DifferentiationInterface as DI
 using DifferentiationInterfaceTest: Scenario, test_differentiation
 

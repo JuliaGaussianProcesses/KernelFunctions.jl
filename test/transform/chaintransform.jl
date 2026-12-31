@@ -26,6 +26,6 @@
     test_ADs(
         x -> SEKernel() ∘ (ScaleTransform(exp(x[1])) ∘ ARDTransform(exp.(x[2:4]))),
         randn(rng, 4);
-        backends=[AutoForwardDiff(), AutoReverseDiff()],  # exclude Zygote
+        backends=[AutoForwardDiff(), AutoReverseDiff(), ENZYME_BACKEND],  # exclude Zygote
     )
 end
