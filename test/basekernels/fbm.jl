@@ -13,9 +13,41 @@
 
     test_interface(k; rtol=1e-5)
     @test repr(k) == "Fractional Brownian Motion Kernel (h = $(h))"
-    test_ADs(FBMKernel; ADs=[:ReverseDiff])
+    test_ADs(FBMKernel; ADs=[:ForwardDiff, :ReverseDiff])
 
-    # Tests failing for ForwardDiff and Zygote@0.6.
+    @testset "scalar inputs" begin
+        x, y = rand(rng, 2)
+        @test k(x, y) ≈ k([x], [y])
+        @test k(x, x) ≈ abs2(x)^h
+    end
+
+    @testset "zero distance" begin
+        pow = KernelFunctions._pow_sqdist
+        for h in (0.0, 0.3, 1.0), d in (0.0, nextfloat(0.0), 0.7)
+            @test pow(d, h) === d^h
+        end
+        @test @inferred(pow(0.0f0, 0.3f0)) === 0.0f0
+
+        # No derivative at zero, regardless of the partials' signs and of which arguments
+        # are dual numbers.
+        dual = ForwardDiff.Dual
+        for h in (0.0, 0.3, 1.0), p in (-1.0, 0.0, 1.0)
+            for r in
+                (pow(dual(0.0, p), h), pow(0.0, dual(h, p)), pow(dual(0.0, p), dual(h, p)))
+                @test ForwardDiff.value(r) == 0.0^h
+                @test iszero(ForwardDiff.partials(r))
+            end
+        end
+
+        # Gradient with respect to coinciding inputs: only the `x` norm contributes.
+        x = rand(rng, 3)
+        expected = h * sum(abs2, x)^(h - 1) * x
+        for AD in (:ForwardDiff, :ReverseDiff)
+            @test gradient(z -> k(z, x), AD, x) ≈ expected
+        end
+    end
+
+    # Tests failing for Zygote@0.6.
     # Related to: https://github.com/FluxML/Zygote.jl/issues/1036
     if _TEST_ZYGOTE
         f(x, y) = x^y
