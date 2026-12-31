@@ -39,11 +39,20 @@ end
 _fbm(modX, modY, modXY, h) = (modX^h + modY^h - _pow_sqdist(modXY, h)) / 2
 
 # `d^h` for a squared distance `d ≥ 0`, without a derivative at `d == 0`. There the
-# derivative of `d^h` is infinite for `h < 1`. A distance that is a constant zero, such as
-# the diagonal that `pairwise` fills in, then turns its zero perturbation into `NaN` in
-# forward-mode broadcasting (ReverseDiff ≥ 1.18.6, JuliaDiff/ReverseDiff.jl#340).
-# `zero(d)^h` keeps the value `0^h` for every `h`, including `h == 0`.
-_pow_sqdist(d, h) = d > zero(d) ? d^h : zero(d)^h
+# derivative of `d^h` is infinite for `h < 1`, which turns zero perturbations (e.g. of the
+# constant diagonal that `pairwise` fills in) into `NaN` in forward-mode broadcasting
+# (ReverseDiff ≥ 1.18.6, JuliaDiff/ReverseDiff.jl#340).
+function _pow_sqdist(d::Real, h::Real)
+    _is_primal_zero(d) || return d^h
+    # The value of `0^h`. `^` is avoided since `0^h` is `NaN`-prone for dual numbers, too.
+    z = float(zero(d) * zero(h))
+    return _is_primal_zero(h) ? one(z) : z
+end
+
+# Whether `x ≥ 0` is zero, ignoring derivatives. ForwardDiff breaks ties between equal values
+# by comparing the partials, so for dual numbers neither `iszero(x)` nor `x > 0` does this.
+# Comparing with the smallest positive `Float64` never ties at zero.
+_is_primal_zero(x::Real) = x < nextfloat(0.0)
 
 _mod(x::AbstractVector{<:Real}) = abs2.(x)
 _mod(x::AbstractVector{<:AbstractVector{<:Real}}) = sum.(abs2, x)

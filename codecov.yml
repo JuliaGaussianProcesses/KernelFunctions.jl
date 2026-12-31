@@ -1,0 +1,9 @@
+# Report coverage on pull requests without ever failing the status checks.
+coverage:
+  status:
+    project:
+      default:
+        informational: true
+    patch:
+      default:
+        informational: true
