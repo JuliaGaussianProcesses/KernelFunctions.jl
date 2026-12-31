@@ -83,10 +83,14 @@ struct RationalQuadraticKernel{Tα<:Real,M} <: SimpleKernel
     α::Tα
     metric::M
 
-    function RationalQuadraticKernel(; alpha::Real=2.0, α::Real=alpha, metric=Euclidean())
+    function RationalQuadraticKernel(α::Real, metric)
         @check_args(RationalQuadraticKernel, α, α > zero(α), "α > 0")
         return new{typeof(α),typeof(metric)}(α, metric)
     end
+end
+
+function RationalQuadraticKernel(; alpha::Real=2.0, α::Real=alpha, metric=Euclidean())
+    return RationalQuadraticKernel(α, metric)
 end
 
 const _RQ_Euclidean = RationalQuadraticKernel{<:Real,<:Euclidean}
@@ -171,13 +175,17 @@ struct GammaRationalKernel{Tα<:Real,Tγ<:Real,M} <: SimpleKernel
     γ::Tγ
     metric::M
 
-    function GammaRationalKernel(;
-        alpha::Real=2.0, gamma::Real=1.0, α::Real=alpha, γ::Real=gamma, metric=Euclidean()
-    )
+    function GammaRationalKernel(α::Real, γ::Real, metric)
         @check_args(GammaRationalKernel, α, α > zero(α), "α > 0")
         @check_args(GammaRationalKernel, γ, zero(γ) < γ ≤ 2, "γ ∈ (0, 2]")
         return new{typeof(α),typeof(γ),typeof(metric)}(α, γ, metric)
     end
+end
+
+function GammaRationalKernel(;
+    alpha::Real=2.0, gamma::Real=1.0, α::Real=alpha, γ::Real=gamma, metric=Euclidean()
+)
+    return GammaRationalKernel(α, γ, metric)
 end
 
 @functor GammaRationalKernel
