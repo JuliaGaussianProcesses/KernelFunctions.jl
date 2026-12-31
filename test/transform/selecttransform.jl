@@ -66,7 +66,13 @@
     @test kernelmatrix(tx_row, X, Y; obsdim=2) ≈ kernelmatrix(ta_row, A, B; obsdim=2)
     @test kernelmatrix(tx_col, X, Z; obsdim=1) ≈ kernelmatrix(ta_col, A, C; obsdim=1)
 
-    @testset "$(backend)" for backend in [AutoForwardDiff(), ENZYME_BACKEND]
+    working_backends = Any[AutoForwardDiff()]
+    broken_backends = Any[AutoReverseDiff()]
+    _TEST_ZYGOTE && push!(broken_backends, AutoZygote())
+    # Enzyme fails to compile reductions over `AxisArray`s on Julia 1.10.
+    push!(VERSION < v"1.11" ? broken_backends : working_backends, ENZYME_BACKEND)
+
+    @testset "$(backend)" for backend in working_backends
         gx = DI.gradient(backend, X) do x
             testfunction(tx_row, x, 2)
         end
@@ -97,7 +103,6 @@
         @test gx ≈ ga
     end
 
-    broken_backends = _TEST_ZYGOTE ? [AutoReverseDiff(), AutoZygote()] : [AutoReverseDiff()]
     @testset "$(backend)" for backend in broken_backends
         @test_broken let
             gx = DI.gradient(backend, X) do x

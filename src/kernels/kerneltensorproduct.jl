@@ -67,6 +67,21 @@ slices(x::AbstractVector{<:Real}) = (x,)
 slices(x::ColVecs) = eachrow(x.X)
 slices(x::RowVecs) = eachcol(x.X)
 
+# Hadamard product of `f(kernels[i], xs[1][i], xs[2][i], ...)` over all `i`.
+# Recursing over tuples of kernels is type stable, which `mapreduce` is not for kernels of
+# different types.
+_tensor_hadamard(f, kernels, xs...) = mapreduce(f, hadamard, kernels, xs...)
+function _tensor_hadamard(f, kernels::Tuple, xs...)
+    return _tensor_hadamard(f, kernels, firstindex(kernels), xs...)
+end
+function _tensor_hadamard(f, kernels::Tuple, i::Int, xs...)
+    K = f(first(kernels), map(x -> x[i], xs)...)
+    return hadamard(K, _tensor_hadamard(f, Base.tail(kernels), i + 1, xs...))
+end
+function _tensor_hadamard(f, kernels::Tuple{Any}, i::Int, xs...)
+    return f(only(kernels), map(x -> x[i], xs)...)
+end
+
 function kernelmatrix!(K::AbstractMatrix, k::KernelTensorProduct, x::AbstractVector)
     validate_inplace_dims(K, x)
     validate_domain(k, x)
@@ -155,22 +170,22 @@ end
 
 function kernelmatrix(k::KernelTensorProduct, x::AbstractVector)
     validate_domain(k, x)
-    return mapreduce(kernelmatrix, hadamard, k.kernels, slices(x))
+    return _tensor_hadamard(kernelmatrix, k.kernels, slices(x))
 end
 
 function kernelmatrix(k::KernelTensorProduct, x::AbstractVector, y::AbstractVector)
     validate_domain(k, x)
-    return mapreduce(kernelmatrix, hadamard, k.kernels, slices(x), slices(y))
+    return _tensor_hadamard(kernelmatrix, k.kernels, slices(x), slices(y))
 end
 
 function kernelmatrix_diag(k::KernelTensorProduct, x::AbstractVector)
     validate_domain(k, x)
-    return mapreduce(kernelmatrix_diag, hadamard, k.kernels, slices(x))
+    return _tensor_hadamard(kernelmatrix_diag, k.kernels, slices(x))
 end
 
 function kernelmatrix_diag(k::KernelTensorProduct, x::AbstractVector, y::AbstractVector)
     validate_domain(k, x)
-    return mapreduce(kernelmatrix_diag, hadamard, k.kernels, slices(x), slices(y))
+    return _tensor_hadamard(kernelmatrix_diag, k.kernels, slices(x), slices(y))
 end
 
 Base.show(io::IO, kernel::KernelTensorProduct) = printshifted(io, kernel, 0)

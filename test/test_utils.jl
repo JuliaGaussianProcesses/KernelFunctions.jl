@@ -37,8 +37,11 @@ end
 
 """Gradient `Scenario` of `f` at `x` whose reference result comes from finite differences."""
 function gradient_scenario(f, x, contexts::DI.Context...; name=nothing)
-    res1 = DI.gradient(f, FD_BACKEND, x, contexts...)
-    return Scenario{:gradient,:out}(f, x, contexts...; res1, name)
+    # Enzyme only differentiates functions that return floating-point numbers, but kernels
+    # such as `ZeroKernel` and `WhiteKernel` return integers or booleans.
+    g = float ∘ f
+    res1 = DI.gradient(g, FD_BACKEND, x, contexts...)
+    return Scenario{:gradient,:out}(g, x, contexts...; res1, name)
 end
 
 """Test the gradients computed by `backends` against the references of `scenarios`."""

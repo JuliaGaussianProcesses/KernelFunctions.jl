@@ -20,7 +20,14 @@
 
         # Standardised tests.
         TestUtils.test_interface(k, Float64)
-        test_ADs(() -> MaternKernel(; nu = ν))
+        # Enzyme has no derivative of `besselk` w.r.t. its order, and does not detect that the
+        # order is constant when computing kernel matrices.
+        test_ADs(
+            () -> MaternKernel(; nu = ν); backends = filter(!=(ENZYME_BACKEND), DEFAULT_BACKENDS)
+        )
+        X = rand(rng, 3, 3)
+        f = X -> testfunction(k, X, 2)
+        @test_broken DI.gradient(f, ENZYME_BACKEND, X) ≈ DI.gradient(f, FD_BACKEND, X)
     end
     @testset "Matern32Kernel" begin
         k = Matern32Kernel()
