@@ -24,12 +24,12 @@ differentiable in the mean-square sense.
 See also: [`Matern12Kernel`](@ref), [`Matern32Kernel`](@ref), [`Matern52Kernel`](@ref), [`Matern72Kernel`](@ref)
 """
 struct MaternKernel{Tν <: Real, M} <: SimpleKernel
-    ν::Vector{Tν}
+    ν::Tν
     metric::M
 
     function MaternKernel(ν::Real, metric)
         @check_args(MaternKernel, ν, ν > zero(ν), "ν > 0")
-        return new{typeof(ν), typeof(metric)}([ν], metric)
+        return new{typeof(ν), typeof(metric)}(ν, metric)
     end
 end
 
@@ -37,7 +37,7 @@ MaternKernel(; nu::Real = 1.5, ν::Real = nu, metric = Euclidean()) = MaternKern
 
 @functor MaternKernel
 
-@inline kappa(k::MaternKernel, d::Real) = _matern(only(k.ν), d)
+@inline kappa(k::MaternKernel, d::Real) = _matern(k.ν, d)
 
 function _matern(ν::Real, d::Real)
     if iszero(d)
@@ -53,7 +53,7 @@ end
 metric(k::MaternKernel) = k.metric
 
 function Base.show(io::IO, κ::MaternKernel)
-    return print(io, "Matern Kernel (ν = ", only(κ.ν), ", metric = ", κ.metric, ")")
+    return print(io, "Matern Kernel (ν = ", κ.ν, ", metric = ", κ.metric, ")")
 end
 
 ## Matern12Kernel = ExponentialKernel aliased in exponential.jl

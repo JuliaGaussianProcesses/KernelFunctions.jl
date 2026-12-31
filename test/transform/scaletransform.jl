@@ -14,11 +14,10 @@
         @test all([t(x[n]) ≈ x′[n] for n in eachindex(x)])
     end
 
-    s2 = 2.0
-    KernelFunctions.set!(t, s2)
-    @test t.s == [s2]
+    @test t.s === s
+    @test ScaleTransform().s === 1.0
     @test isequal(ScaleTransform(s), ScaleTransform(s))
-    @test repr(t) == "Scale Transform (s = $(s2))"
+    @test repr(t) == "Scale Transform (s = $(s))"
     test_ADs(x -> SEKernel() ∘ ScaleTransform(exp(x[1])), randn(rng, 1))
 
     @testset "median heuristic" begin
@@ -26,7 +25,7 @@
             n = length(x)
             t = median_heuristic_transform(dist, x)
             @test t isa ScaleTransform
-            @test first(t.s) ≈
+            @test t.s ≈
                 inv(median(dist(x[i], x[j]) for i in 1:n, j in 1:n if i != j))
 
             y = map(t, x)

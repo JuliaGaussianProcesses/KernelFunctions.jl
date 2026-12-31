@@ -154,11 +154,14 @@ k = (
 ) ∘ ARDTransform([0.1, 0.5])
 ```
 One can access the named tuple of trainable parameters via `Functors.functor` from `Functors.jl`.
-This means that in practice you can implicitly optimize the kernel parameters by calling:
+Scalar parameters, such as the variance of a `ScaledKernel` or the scale of a `ScaleTransform`, are stored as plain
+(immutable) numbers. To optimize them, construct the kernel from a vector of parameters inside the loss function:
 ```julia
-using Flux
-kernelparams = Flux.params(k)
-Flux.gradient(kernelparams) do
+using Zygote
+function loss(θ)
+    k = exp(θ[1]) * SqExponentialKernel() ∘ ScaleTransform(exp(θ[2]))
     # ... some loss function on the kernel ....
 end
+Zygote.gradient(loss, [0.1, 0.5])
 ```
+Note that `Flux.params` and `Flux.destructure` only collect arrays and hence ignore scalar kernel parameters.
