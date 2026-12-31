@@ -23,13 +23,13 @@ differentiable in the mean-square sense.
 
 See also: [`Matern12Kernel`](@ref), [`Matern32Kernel`](@ref), [`Matern52Kernel`](@ref), [`Matern72Kernel`](@ref)
 """
-struct MaternKernel{Tν <: Real, M} <: SimpleKernel
+struct MaternKernel{Tν<:Real,M} <: SimpleKernel
     ν::Tν
     metric::M
 
     function MaternKernel(ν::Real, metric)
         @check_args(MaternKernel, ν, ν > zero(ν), "ν > 0")
-        return new{typeof(ν), typeof(metric)}(ν, metric)
+        return new{typeof(ν),typeof(metric)}(ν, metric)
     end
 end
 

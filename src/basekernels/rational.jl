@@ -147,9 +147,7 @@ function kernelmatrix_diag(k::_RQ_Euclidean, x::AbstractVector)
 end
 
 function Base.show(io::IO, κ::RationalQuadraticKernel)
-    return print(
-        io, "Rational Quadratic Kernel (α = ", κ.α, ", metric = ", κ.metric, ")"
-    )
+    return print(io, "Rational Quadratic Kernel (α = ", κ.α, ", metric = ", κ.metric, ")")
 end
 
 """
@@ -218,13 +216,6 @@ end
 
 function Base.show(io::IO, κ::GammaRationalKernel)
     return print(
-        io,
-        "Gamma Rational Kernel (α = ",
-        κ.α,
-        ", γ = ",
-        κ.γ,
-        ", metric = ",
-        κ.metric,
-        ")",
+        io, "Gamma Rational Kernel (α = ", κ.α, ", γ = ", κ.γ, ", metric = ", κ.metric, ")"
     )
 end
