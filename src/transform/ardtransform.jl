@@ -38,10 +38,10 @@ dim(t::ARDTransform) = length(t.v)
 # Quite specific implementations required to pass correctness and performance tests.
 _map(t::ARDTransform, x::AbstractVector{<:Real}) = x * only(t.v)
 function _map(t::ARDTransform, x::ColVecs)
-    return ColVecs((t.v * ones(eltype(t.v), 1, size(x.X, 2))) .* x.X)
+    return ColVecs((t.v * _ones_like(t.v, 1, size(x.X, 2))) .* x.X)
 end
 function _map(t::ARDTransform, x::RowVecs)
-    return RowVecs(x.X .* (ones(eltype(t.v), size(x.X, 1)) * collect(t.v')))
+    return RowVecs(x.X .* (_ones_like(t.v, size(x.X, 1), 1) * permutedims(t.v)))
 end
 
 Base.isequal(t::ARDTransform, t2::ARDTransform) = isequal(t.v, t2.v)
