@@ -60,8 +60,7 @@ using IrrationalConstants: logtwo, twoπ, invsqrt2
 using LogExpFunctions: softplus
 using StatsBase
 using TensorCore
-using Tullio
-using ZygoteRules: ZygoteRules, AContext, literal_getproperty, literal_getfield
+using Tullio: @tullio
 
 # Hack to work around Zygote type inference problems.
 const Distances_pairwise = Distances.pairwise
@@ -71,17 +70,12 @@ using Statistics: median!
 abstract type Kernel end
 abstract type SimpleKernel <: Kernel end
 
-# A general binary op type not respecting Distances metric rules
-abstract type AbstractBinaryOp end
-const BinaryOp = Union{AbstractBinaryOp,Distances.PreMetric}
-
 include("utils.jl")
-
 include("distances/pairwise.jl")
-include("distances/euclidean.jl")
 include("distances/dotproduct.jl")
 include("distances/delta.jl")
 include("distances/sinus.jl")
+include("distances/tullio.jl")
 
 include("transform/transform.jl")
 include("transform/scaletransform.jl")

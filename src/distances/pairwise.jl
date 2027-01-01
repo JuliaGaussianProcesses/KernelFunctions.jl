@@ -1,28 +1,70 @@
 # Add our own pairwise function to be able to apply it on vectors
 
-function pairwise(d::BinaryOp, X::AbstractVector, Y::AbstractVector=X)
-    return @tullio out[i, j] := d(X[i], Y[j])
+function pairwise(d::PreMetric, X::AbstractVector, Y::AbstractVector)
+    return broadcast(d, X, permutedims(Y))
 end
 
-function pairwise!(out::AbstractMatrix, d::BinaryOp, X::AbstractVector, Y::AbstractVector=X)
-    return @tullio out[i, j] = d(X[i], Y[j])
+pairwise(d::PreMetric, X::AbstractVector) = pairwise(d, X, X)
+
+function pairwise!(d::PreMetric, out::AbstractMatrix, X::AbstractVector, Y::AbstractVector)
+    return broadcast!(d, out, X, permutedims(Y))
+end
+
+pairwise!(d::PreMetric, out::AbstractMatrix, X::AbstractVector) = pairwise!(d, out, X, X)
+
+function pairwise(d::PreMetric, x::AbstractVector{<:Real})
+    return pairwise_cols(d, reshape(x, 1, :))
+end
+
+function pairwise(d::PreMetric, x::AbstractVector{<:Real}, y::AbstractVector{<:Real})
+    return pairwise_cols(d, reshape(x, 1, :), reshape(y, 1, :))
+end
+
+function pairwise!(d::PreMetric, out::AbstractMatrix, x::AbstractVector{<:Real})
+    return pairwise_cols!(d, out, reshape(x, 1, :))
+end
+
+function pairwise!(
+    d::PreMetric, out::AbstractMatrix, x::AbstractVector{<:Real}, y::AbstractVector{<:Real}
+)
+    return pairwise_cols!(d, out, reshape(x, 1, :), reshape(y, 1, :))
 end
 
 # Also defines the colwise method for abstractvectors
-# We have different methods for PreMetric and AbstractBinaryOp
-# Since colwise on AbstractBinaryOp is not guaranteed to be equal to 0
-function colwise(d::Distances.PreMetric, x::AbstractVector)
+
+function colwise(d::PreMetric, x::AbstractVector)
     return zeros(Distances.result_type(d, x, x), length(x)) # Valid since d(x,x) == 0 by definition
 end
 
-function colwise(d::Distances.PreMetric, x::Union{ColVecs,RowVecs})
+function colwise(d::PreMetric, x::ColVecs)
     return zeros(Distances.result_type(d, x.X, x.X), length(x)) # Valid since d(x,x) == 0 by definition
 end
 
-function colwise(d::AbstractBinaryOp, x::AbstractVector)
-    return @tullio out[i] := d(x[i], x[i])
+function colwise(d::PreMetric, x::RowVecs)
+    return zeros(Distances.result_type(d, x.X, x.X), length(x)) # Valid since d(x,x) == 0 by definition
 end
 
-function colwise(d::BinaryOp, x::AbstractVector, y::AbstractVector)
-    return @tullio out[i] := d(x[i], y[i])
+## The following is a hack for DotProduct and Delta to still work
+function colwise(d::Distances.UnionPreMetric, x::ColVecs)
+    return Distances.colwise(d, x.X, x.X)
+end
+
+function colwise(d::Distances.UnionPreMetric, x::RowVecs)
+    return Distances.colwise(d, x.X', x.X')
+end
+
+function colwise(d::Distances.UnionPreMetric, x::AbstractVector)
+    return map(d, x, x)
+end
+
+function colwise(d::PreMetric, x::ColVecs, y::ColVecs)
+    return Distances.colwise(d, x.X, y.X)
+end
+
+function colwise(d::PreMetric, x::RowVecs, y::RowVecs)
+    return Distances.colwise(d, x.X', y.X')
+end
+
+function colwise(d::PreMetric, x::AbstractVector, y::AbstractVector)
+    return map(d, x, y)
 end

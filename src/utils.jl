@@ -97,6 +97,23 @@ Base.zero(x::ColVecs) = ColVecs(zero(x.X))
 
 dim(x::ColVecs) = size(x.X, 1)
 
+_to_colvecs(x::AbstractVector{<:Real}) = ColVecs(reshape(x, 1, :))
+
+pairwise(d::PreMetric, x::ColVecs) = pairwise_cols(d, x.X)
+pairwise(d::PreMetric, x::ColVecs, y::ColVecs) = pairwise_cols(d, x.X, y.X)
+function pairwise(d::PreMetric, x::AbstractVector{<:AbstractVector{<:Real}}, y::ColVecs)
+    return pairwise_cols(d, reduce(hcat, x), y.X)
+end
+function pairwise(d::PreMetric, x::ColVecs, y::AbstractVector{<:AbstractVector{<:Real}})
+    return pairwise_cols(d, x.X, reduce(hcat, y))
+end
+function pairwise!(d::PreMetric, out::AbstractMatrix, x::ColVecs)
+    return pairwise_cols!(d, out, x.X)
+end
+function pairwise!(d::PreMetric, out::AbstractMatrix, x::ColVecs, y::ColVecs)
+    return pairwise_cols!(d, out, x.X, y.X)
+end
+
 """
     RowVecs(X::AbstractMatrix)
 
@@ -153,15 +170,24 @@ Base.zero(x::RowVecs) = RowVecs(zero(x.X))
 
 dim(x::RowVecs) = size(x.X, 2)
 
+pairwise(d::PreMetric, x::RowVecs) = pairwise_rows(d, x.X)
+pairwise(d::PreMetric, x::RowVecs, y::RowVecs) = pairwise_rows(d, x.X, y.X)
+function pairwise(d::PreMetric, x::AbstractVector{<:AbstractVector{<:Real}}, y::RowVecs)
+    return pairwise_rows(d, permutedims(reduce(hcat, x)), y.X)
+end
+function pairwise(d::PreMetric, x::RowVecs, y::AbstractVector{<:AbstractVector{<:Real}})
+    return pairwise_rows(d, x.X, permutedims(reduce(hcat, y)))
+end
+function pairwise!(d::PreMetric, out::AbstractMatrix, x::RowVecs)
+    return pairwise_rows!(d, out, x.X)
+end
+function pairwise!(d::PreMetric, out::AbstractMatrix, x::RowVecs, y::RowVecs)
+    return pairwise_rows!(d, out, x.X, y.X)
+end
+
 # Resolve ambiguity error for ColVecs vs RowVecs. #346
-pairwise(d::BinaryOp, x::ColVecs, y::RowVecs) = pairwise(d, x, ColVecs(permutedims(y.X)))
-pairwise(d::BinaryOp, x::RowVecs, y::ColVecs) = pairwise(d, ColVecs(permutedims(x.X)), y)
-function pairwise!(out::AbstractMatrix, d::BinaryOp, x::ColVecs, y::RowVecs)
-    return pairwise!(out, d, x, ColVecs(permutedims(y.X)))
-end
-function pairwise!(out::AbstractMatrix, d::BinaryOp, x::RowVecs, y::ColVecs)
-    return pairwise!(out, d, ColVecs(permutedims(x.X)), y)
-end
+pairwise(d::PreMetric, x::ColVecs, y::RowVecs) = pairwise(d, x, ColVecs(permutedims(y.X)))
+pairwise(d::PreMetric, x::RowVecs, y::ColVecs) = pairwise(d, ColVecs(permutedims(x.X)), y)
 
 dim(x) = 0 # This is the passes-by-default choice. For a proper check, implement `KernelFunctions.dim` for your datatype.
 dim(x::AbstractVector) = dim(first(x))

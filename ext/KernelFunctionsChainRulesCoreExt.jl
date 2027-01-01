@@ -4,7 +4,16 @@ using ChainRulesCore:
     ChainRulesCore, Tangent, ZeroTangent, NoTangent, @thunk, ProjectTo, unthunk
 using Distances: Distances, Euclidean, SqEuclidean
 using IrrationalConstants: twoπ
-using KernelFunctions: KernelFunctions, Delta, DotProduct, Sinus, ColVecs, RowVecs
+using KernelFunctions:
+    KernelFunctions,
+    Delta,
+    DotProduct,
+    Sinus,
+    ColVecs,
+    RowVecs,
+    TullioMatrix,
+    TullioMetric,
+    pairwise_cols
 using LinearAlgebra: dot
 
 ## Forward Rules
@@ -227,6 +236,36 @@ function ChainRulesCore.rrule(
     return Distances.colwise(d, x, y), colwise_pullback
 end
 
+## Reverse Rules for the metrics that are evaluated with Tullio
+
+function ChainRulesCore.rrule(
+    ::typeof(pairwise_cols), d::TullioMetric, X::TullioMatrix, Y::TullioMatrix
+)
+    D = pairwise_cols(d, X, Y)
+    project_X = ProjectTo(X)
+    project_Y = ProjectTo(Y)
+    function pairwise_cols_pullback(Δ)
+        X̄, Ȳ = pairwise_cotangents(d, D, unthunk(Δ), X, Y)
+        return NoTangent(), NoTangent(), project_X(X̄), project_Y(Ȳ)
+    end
+    return D, pairwise_cols_pullback
+end
+
+pairwise_cotangents(::DotProduct, _, Δ, X, Y) = (Y * Δ', X * Δ)
+pairwise_cotangents(::SqEuclidean, _, Δ, X, Y) = difference_cotangents(2 .* Δ, X, Y)
+function pairwise_cotangents(::Euclidean, D, Δ, X, Y)
+    # As in the rule for pairs of vectors, the derivative is defined as 0 for x == y
+    W = map((δ, d) -> iszero(d) ? zero(δ / d) : δ / d, Δ, D)
+    return difference_cotangents(W, X, Y)
+end
+
+# X̄[:, i] = ∑ⱼ W[i, j] (X[:, i] - Y[:, j]) and Ȳ[:, j] = ∑ᵢ W[i, j] (Y[:, j] - X[:, i])
+function difference_cotangents(W, X, Y)
+    X̄ = X .* sum(W; dims=2)' .- Y * W'
+    Ȳ = Y .* sum(W; dims=1) .- X * W
+    return X̄, Ȳ
+end
+
 ## Reverse Rules for matrix wrappers
 
 function ChainRulesCore.rrule(::Type{<:ColVecs}, X::AbstractMatrix)
@@ -238,7 +277,7 @@ function ChainRulesCore.rrule(::Type{<:ColVecs}, X::AbstractMatrix)
             "or because some external computation has acted on `ColVecs` to produce a vector of vectors." *
             "In the former case, to solve this issue overload `kernelmatrix(_diag)` for your kernel for `ColVecs`." *
             "In the latter case, one needs to track down the `rrule` whose pullback returns a `Vector{Vector{T}}`," *
-            " rather than a `Tangent`, as the cotangent / gradient for `ColVecs` input, and circumvent it."
+            " rather than a `Tangent`, as the cotangent / gradient for `ColVecs` input, and circumvent it.",
         )
     end
     return ColVecs(X), ColVecs_pullback

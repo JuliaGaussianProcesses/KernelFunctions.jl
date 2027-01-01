@@ -8,6 +8,9 @@ The metric used by a given kernel type is specified as
 KernelFunctions.metric(::CustomKernel) = SqEuclidean()
 ```
 
+The metrics `Euclidean`, `SqEuclidean` and `DotProduct`, which most kernels are based on, are an exception: for matrices of `Float32` and `Float64` numbers, they are evaluated with [Tullio.jl](https://github.com/mcabbott/Tullio.jl).
+For large inputs this uses all threads that Julia was started with.
+
 However, there are kernels that can be implemented efficiently using "metrics" that do not respect all the definitions expected by Distances.jl. For this reason, KernelFunctions.jl provides additional "metrics" such as `DotProduct` ($\langle x, y \rangle$) and `Delta` ($\delta(x,y)$).
 
 ## Metrics and positive definiteness
