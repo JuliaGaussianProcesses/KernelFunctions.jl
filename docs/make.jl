@@ -9,21 +9,27 @@ using PDMats, Kronecker  # we have to load all optional packages to generate the
 
 JuliaGPsDocs.generate_examples(KernelFunctions)
 
+### Generate the page about AD support
+include("ad_support.jl")
+
 ### Build documentation
 using Documenter
 
-# Doctest setup
-DocMeta.setdocmeta!(
-    KernelFunctions,
-    :DocTestSetup,
-    quote
-        using KernelFunctions
-    end;  # we have to load all packages used (implicitly) within jldoctest blocks in the API docstrings
-    recursive=true,
-)
-
 const KroneckerExt = Base.get_extension(KernelFunctions, :KernelFunctionsKroneckerExt)
 const PDMatsExt = Base.get_extension(KernelFunctions, :KernelFunctionsPDMatsExt)
+
+# Doctest setup
+# The package extensions are separate modules and hence need their own setup
+for mod in (KernelFunctions, KroneckerExt, PDMatsExt)
+    DocMeta.setdocmeta!(
+        mod,
+        :DocTestSetup,
+        quote
+            using KernelFunctions
+        end;  # we have to load all packages used (implicitly) within jldoctest blocks in the API docstrings
+        recursive=true,
+    )
+end
 
 makedocs(;
     sitename="KernelFunctions.jl",
@@ -36,6 +42,7 @@ makedocs(;
         "transform.md",
         "metrics.md",
         "create_kernel.md",
+        "Automatic differentiation" => "ad_support.md",
         "API" => "api.md",
         "Design" => "design.md",
         "Examples" => JuliaGPsDocs.find_generated_examples(KernelFunctions),

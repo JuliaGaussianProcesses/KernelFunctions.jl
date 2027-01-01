@@ -23,7 +23,6 @@ using Functors: fmap
 using Compat: only
 using Mooncake: Mooncake
 using ADTypes:
-    AbstractADType,
     AutoEnzyme,
     AutoForwardDiff,
     AutoMooncake,
@@ -31,7 +30,7 @@ using ADTypes:
     AutoZygote,
     AutoFiniteDifferences
 using DifferentiationInterface: DifferentiationInterface as DI
-using DifferentiationInterfaceTest: Scenario, test_differentiation
+using DifferentiationInterfaceTest: Scenario
 
 using KernelFunctions: SimpleKernel, metric, kappa, ColVecs, RowVecs, TestUtils
 
