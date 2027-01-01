@@ -19,7 +19,9 @@ using ReverseDiff: ReverseDiff
 using FiniteDifferences: FiniteDifferences
 using Functors: fmap
 using Compat: only
-using ADTypes: AutoForwardDiff, AutoReverseDiff, AutoZygote, AutoFiniteDifferences
+using Mooncake: Mooncake
+using ADTypes:
+    AutoForwardDiff, AutoReverseDiff, AutoZygote, AutoMooncake, AutoFiniteDifferences
 using DifferentiationInterface: DifferentiationInterface as DI
 using DifferentiationInterfaceTest: Scenario, test_differentiation
 
@@ -184,15 +186,12 @@ include("test_utils.jl")
 
         @testset "doctests" begin
             DocMeta.setdocmeta!(
-                KernelFunctions,
-                :DocTestSetup,
-                quote
+                KernelFunctions, :DocTestSetup, quote
                     using KernelFunctions
                     using LinearAlgebra
                     using Random
                     using PDMats: PDMats
-                end;
-                recursive=true,
+                end; recursive=true
             )
             doctest(
                 KernelFunctions;
