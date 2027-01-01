@@ -1,4 +1,5 @@
 using KernelFunctions
+using Aqua
 using AxisArrays
 using ChainRulesCore
 using ChainRulesTestUtils
@@ -13,6 +14,7 @@ using SpecialFunctions
 using StaticArrays
 using Statistics
 using Test
+using Enzyme: Enzyme
 using Zygote: Zygote
 using ForwardDiff: ForwardDiff
 using ReverseDiff: ReverseDiff
@@ -21,7 +23,13 @@ using Functors: fmap
 using Compat: only
 using Mooncake: Mooncake
 using ADTypes:
-    AutoForwardDiff, AutoReverseDiff, AutoZygote, AutoMooncake, AutoFiniteDifferences
+    AbstractADType,
+    AutoEnzyme,
+    AutoForwardDiff,
+    AutoMooncake,
+    AutoReverseDiff,
+    AutoZygote,
+    AutoFiniteDifferences
 using DifferentiationInterface: DifferentiationInterface as DI
 using DifferentiationInterfaceTest: Scenario, test_differentiation
 
@@ -68,6 +76,15 @@ const GROUP = get(ENV, "GROUP", "")
 include("test_utils.jl")
 
 @testset "KernelFunctions" begin
+    if GROUP == "" || GROUP == "Aqua"
+        @testset "Aqua" begin
+            Aqua.test_all(KernelFunctions; ambiguities=false)
+            # Ref https://github.com/JuliaTesting/Aqua.jl/issues/77
+            Aqua.test_ambiguities(KernelFunctions; recursive=false)
+        end
+        @info "Ran tests on Aqua"
+    end
+
     if GROUP == "" || GROUP == "Transform"
         @testset "transform" begin
             include("transform/transform.jl")

@@ -205,8 +205,49 @@ function validate_inputs(x, y)
     return nothing
 end
 
-function validate_inplace_dims(K::AbstractMatrix, x::AbstractVector, y::AbstractVector)
+"""
+    requires_equal_dims(k::Kernel)
+
+Return `true` if `k` can only be evaluated on pairs of inputs of the same dimensionality.
+
+If it is `true` (the default), `kernelmatrix` and related functions throw a
+`DimensionMismatch` if the dimensionalities of the two collections of inputs, as given by
+`KernelFunctions.dim`, differ.
+Define `KernelFunctions.requires_equal_dims(::MyKernel) = false` if `MyKernel` supports
+inputs of different dimensionality, such as vectors of varying length.
+
+Kernels composed of other kernels, such as `KernelSum` and `ScaledKernel`, derive this
+property from their components. It is `false` for a `TransformedKernel`, since there the
+requirement applies to the transformed inputs, which are checked by the wrapped kernel.
+"""
+requires_equal_dims(::Kernel) = true
+
+function validate_inputs(k::Kernel, x, y)
+    requires_equal_dims(k) && validate_inputs(x, y)
+    return nothing
+end
+
+function validate_inplace_dims(
+    k::Kernel, K::AbstractVecOrMat, x::AbstractVector, y::AbstractVector
+)
+    validate_inputs(k, x, y)
+    return validate_output_size(K, x, y)
+end
+
+function validate_inplace_dims(k::Kernel, K::AbstractVecOrMat, x::AbstractVector)
+    return validate_inplace_dims(k, K, x, x)
+end
+
+function validate_inplace_dims(K::AbstractVecOrMat, x::AbstractVector, y::AbstractVector)
     validate_inputs(x, y)
+    return validate_output_size(K, x, y)
+end
+
+function validate_inplace_dims(K::AbstractVecOrMat, x::AbstractVector)
+    return validate_inplace_dims(K, x, x)
+end
+
+function validate_output_size(K::AbstractMatrix, x::AbstractVector, y::AbstractVector)
     if size(K) != (length(x), length(y))
         throw(
             DimensionMismatch(
@@ -217,8 +258,7 @@ function validate_inplace_dims(K::AbstractMatrix, x::AbstractVector, y::Abstract
     end
 end
 
-function validate_inplace_dims(K::AbstractVector, x::AbstractVector, y::AbstractVector)
-    validate_inputs(x, y)
+function validate_output_size(K::AbstractVector, x::AbstractVector, y::AbstractVector)
     n = length(x)
     if length(y) != n
         throw(
@@ -238,6 +278,9 @@ function validate_inplace_dims(K::AbstractVector, x::AbstractVector, y::Abstract
     end
 end
 
-function validate_inplace_dims(K::AbstractVecOrMat, x::AbstractVector)
-    return validate_inplace_dims(K, x, x)
-end
+# Shared warning, interpolated into the docstrings of all kernels with a `metric` argument.
+const METRIC_WARNING = """
+!!! warning "Not every metric yields a valid kernel"
+    The kernel is not guaranteed to be positive definite for an arbitrary `metric`.
+    See [Metrics and positive definiteness](@ref) for details.
+"""

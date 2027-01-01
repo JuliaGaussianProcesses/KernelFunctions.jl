@@ -13,6 +13,7 @@ By default, ``d`` is the Euclidean metric ``d(x, x') = \\|x - x'\\|_2``.
 
 The [`ExponentialKernel`](@ref) is recovered in the limit as ``\\alpha \\to \\infty``.
 
+$METRIC_WARNING
 See also: [`GammaRationalKernel`](@ref)
 """
 struct RationalKernel{Tα<:Real,M} <: SimpleKernel
@@ -77,6 +78,7 @@ By default, ``d`` is the Euclidean metric ``d(x, x') = \\|x - x'\\|_2``.
 
 The [`SqExponentialKernel`](@ref) is recovered in the limit as ``\\alpha \\to \\infty``.
 
+$METRIC_WARNING
 See also: [`GammaRationalKernel`](@ref)
 """
 struct RationalQuadraticKernel{Tα<:Real,M} <: SimpleKernel
@@ -166,6 +168,7 @@ By default, ``d`` is the Euclidean metric ``d(x, x') = \\|x - x'\\|_2``.
 
 The [`GammaExponentialKernel`](@ref) is recovered in the limit as ``\\alpha \\to \\infty``.
 
+$METRIC_WARNING
 See also: [`RationalKernel`](@ref), [`RationalQuadraticKernel`](@ref)
 """
 struct GammaRationalKernel{Tα<:Real,Tγ<:Real,M} <: SimpleKernel

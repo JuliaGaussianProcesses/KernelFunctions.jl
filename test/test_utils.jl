@@ -7,10 +7,14 @@ const _TEST_ZYGOTE = VERSION < v"1.12"
 
 const FD_BACKEND = AutoFiniteDifferences(; fdm=FiniteDifferences.central_fdm(5, 1))
 
+const ENZYME_BACKEND = AutoEnzyme(;
+    mode=Enzyme.set_runtime_activity(Enzyme.Reverse), function_annotation=Enzyme.Const
+)
+
 const DEFAULT_BACKENDS = if _TEST_ZYGOTE
-    [AutoZygote(), AutoForwardDiff(), AutoReverseDiff(), AutoMooncake()]
+    [AutoZygote(), AutoForwardDiff(), AutoReverseDiff(), AutoMooncake(), ENZYME_BACKEND]
 else
-    [AutoForwardDiff(), AutoReverseDiff(), AutoMooncake()]
+    [AutoForwardDiff(), AutoReverseDiff(), AutoMooncake(), ENZYME_BACKEND]
 end
 
 # Helper functions for kernel matrix tests
@@ -33,28 +37,150 @@ end
 
 """Gradient `Scenario` of `f` at `x` whose reference result comes from finite differences."""
 function gradient_scenario(f, x, contexts::DI.Context...; name=nothing)
-    # Mooncake only supports floating-point outputs, but e.g. `ZeroKernel` returns `Bool`s.
+    # Enzyme and Mooncake only support floating-point outputs, but kernels such as
+    # `ZeroKernel` and `WhiteKernel` return integers or booleans.
     g = float ∘ f
     res1 = DI.gradient(g, FD_BACKEND, x, contexts...)
     return Scenario{:gradient,:out}(g, x, contexts...; res1, name)
 end
 
-"""Test the gradients computed by `backends` against the references of `scenarios`."""
-function test_gradients(scenarios; backends=DEFAULT_BACKENDS)
-    return test_differentiation(
-        backends,
-        scenarios;
-        testset_name="AD correctness",
-        isapprox=_isapprox_nothing,
-        atol=1e-8,
-        rtol=1e-5,
-    )
+# Known AD failures. Every matching scenario is still run, but as `@test_broken`: the tests
+# error once it unexpectedly passes, and its entry has to be removed. Entries consist of
+#   - kernel: name of the kernel (or of its transform, see `ad_name`)
+#   - backend: ADTypes type of the AD backend
+#   - scenario: pattern matching the names of the failing scenarios
+#   - affected: whether the current Julia version is affected
+#   - reason: short explanation
+#   - issue: number of the GitHub issue
+const KNOWN_AD_FAILURES = [
+    (;
+        kernel="MaternKernel",
+        backend=AutoEnzyme,
+        scenario=r"^kernelmatrix\(|^kernelmatrix_diag\(k, A, B",
+        affected=true,
+        reason="no derivative of `besselk` w.r.t. its order, which is not detected as constant",
+        issue=630,
+    ),
+    (;
+        kernel="FBMKernel",
+        backend=AutoEnzyme,
+        scenario=r"^kernelmatrix_diag\(k, A, B",
+        affected=VERSION < v"1.11",
+        reason="incorrect gradients on Julia 1.10",
+        issue=629,
+    ),
+    (;
+        kernel="RationalKernel",
+        backend=AutoEnzyme,
+        scenario=r"^kernelmatrix_diag\(k, A, B",
+        affected=VERSION < v"1.11",
+        reason="incorrect gradients on Julia 1.10",
+        issue=629,
+    ),
+    (;
+        kernel="SelectTransform (AxisArray)",
+        backend=AutoEnzyme,
+        scenario=r"",
+        affected=VERSION < v"1.11",
+        reason="reductions over `AxisArray`s do not compile on Julia 1.10",
+        issue=631,
+    ),
+    (;
+        kernel="SelectTransform (AxisArray)",
+        backend=AutoReverseDiff,
+        scenario=r"",
+        affected=true,
+        reason="pullbacks index into plain arrays with `Symbol`s",
+        issue=526,
+    ),
+    (;
+        kernel="SelectTransform (AxisArray)",
+        backend=AutoZygote,
+        scenario=r"",
+        affected=true,
+        reason="pullbacks index into plain arrays with `Symbol`s",
+        issue=526,
+    ),
+]
+
+ad_name(k::Kernel) = string(nameof(typeof(k)))
+ad_name(k::TransformedKernel) = string(nameof(typeof(k.transform)))
+
+function is_known_failure(kernel, backend, scenario)
+    return any(KNOWN_AD_FAILURES) do failure
+        return failure.affected &&
+               failure.kernel == kernel &&
+               backend isa failure.backend &&
+               occursin(failure.scenario, scenario)
+    end
+end
+
+# Test set that collects the results of all nested test sets without reporting them.
+struct CollectingTestSet <: Test.AbstractTestSet
+    results::Vector{Test.Result}
+end
+CollectingTestSet(::AbstractString; kwargs...) = CollectingTestSet(Test.Result[])
+function Test.record(ts::CollectingTestSet, result::Test.Result)
+    return (push!(ts.results, result); result)
+end
+function Test.record(ts::CollectingTestSet, child::CollectingTestSet)
+    return append!(ts.results, child.results)
+end
+function Test.finish(ts::CollectingTestSet)
+    parent = Test.get_testset()
+    parent isa CollectingTestSet && Test.record(parent, ts)
+    return ts
+end
+
+"""Test results of comparing the gradient of `scenario` with its reference."""
+function gradient_results(@nospecialize(backend), @nospecialize(scenario))
+    # The abstract element types avoid recompiling `test_differentiation` for every scenario.
+    backends = AbstractADType[backend]
+    scenarios = Scenario[scenario]
+    ts = @testset CollectingTestSet "gradient" begin
+        test_differentiation(
+            backends, scenarios; isapprox=_isapprox_nothing, atol=1e-8, rtol=1e-5
+        )
+    end
+    return ts.results
+end
+
+"""
+Summary of test results: `:error` if AD failed, `:wrong` if it returned incorrect gradients,
+and `:ok` otherwise.
+"""
+function ad_status(results)
+    any(r -> r isa Test.Error, results) && return :error
+    any(r -> r isa Test.Fail, results) && return :wrong
+    return any(r -> r isa Test.Pass, results) ? :ok : :error
+end
+
+"""
+Test the gradients computed by `backends` against the references of `scenarios`.
+
+Failures of `kernel` listed in `KNOWN_AD_FAILURES` are marked as broken.
+"""
+function test_gradients(scenarios, kernel; backends=DEFAULT_BACKENDS)
+    @testset "AD correctness" begin
+        @testset "$(nameof(typeof(backend)))" for backend in backends
+            @testset "$(scenario.name)" for scenario in scenarios
+                results = gradient_results(backend, scenario)
+                if is_known_failure(kernel, backend, scenario.name)
+                    @test_broken ad_status(results) === :ok
+                else
+                    foreach(r -> Test.record(Test.get_testset(), r), results)
+                end
+            end
+        end
+    end
+    return nothing
 end
 
 """Test the gradients of the kernel `kernelfunction(args)` w.r.t. its inputs and `args`."""
 function test_ADs(kernelfunction, args=nothing; backends=DEFAULT_BACKENDS, dims=[3, 3])
-    rng = MersenneTwister(42)
-    return test_gradients(_kernel_scenarios(kernelfunction, args, dims, rng); backends)
+    k = args === nothing ? kernelfunction() : kernelfunction(args)
+    scenarios = _kernel_scenarios(kernelfunction, args, dims, MersenneTwister(42))
+    return test_gradients(scenarios, ad_name(k); backends)
 end
 
 function _kernel_scenarios(kernelfunction, args, dims, rng)
@@ -123,7 +249,7 @@ end
 """Test the gradients of the multi-output kernel `k` w.r.t. its continuous inputs."""
 function test_ADs(k::MOKernel; backends=DEFAULT_BACKENDS, dims=(in=3, out=2, obs=3))
     rng = MersenneTwister(42)
-    return test_gradients(_mokernel_scenarios(k, dims, rng); backends)
+    return test_gradients(_mokernel_scenarios(k, dims, rng), ad_name(k); backends)
 end
 
 # Pair the columns of `X` with the output indices of the multi-output inputs `inputs`.

@@ -21,6 +21,7 @@ differentiable in the mean-square sense.
 
     Differentiation with respect to the order ν is not currently supported.
 
+$METRIC_WARNING
 See also: [`Matern12Kernel`](@ref), [`Matern32Kernel`](@ref), [`Matern52Kernel`](@ref), [`Matern72Kernel`](@ref)
 """
 struct MaternKernel{Tν<:Real,M} <: SimpleKernel
@@ -72,6 +73,7 @@ k(x, x') = \\big(1 + \\sqrt{3} d(x, x') \\big) \\exp\\big(- \\sqrt{3} d(x, x') \
 ```
 By default, ``d`` is the Euclidean metric ``d(x, x') = \\|x - x'\\|_2``.
 
+$METRIC_WARNING
 See also: [`MaternKernel`](@ref)
 """
 struct Matern32Kernel{M} <: SimpleKernel
@@ -106,6 +108,7 @@ k(x, x') = \\bigg(1 + \\sqrt{5} d(x, x') + \\frac{5}{3} d(x, x')^2\\bigg)
 ```
 By default, ``d`` is the Euclidean metric ``d(x, x') = \\|x - x'\\|_2``.
 
+$METRIC_WARNING
 See also: [`MaternKernel`](@ref)
 """
 struct Matern52Kernel{M} <: SimpleKernel
@@ -140,6 +143,7 @@ k(x, x') = \\bigg(1 + \\sqrt{7} d(x, x') + \\frac{14}{5} d(x, x')^2 +
 ```
 By default, ``d`` is the Euclidean metric ``d(x, x') = \\|x - x'\\|_2``.
 
+$METRIC_WARNING
 See also: [`MaternKernel`](@ref)
 """
 struct Matern72Kernel{M} <: SimpleKernel

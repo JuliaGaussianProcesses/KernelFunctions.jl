@@ -25,6 +25,8 @@ ScaledKernel(kernel::Kernel) = ScaledKernel(kernel, 1.0)
 
 @functor ScaledKernel
 
+requires_equal_dims(k::ScaledKernel) = requires_equal_dims(k.kernel)
+
 (k::ScaledKernel)(x, y) = k.σ² * k.kernel(x, y)
 
 function kernelmatrix(κ::ScaledKernel, x::AbstractVector, y::AbstractVector)

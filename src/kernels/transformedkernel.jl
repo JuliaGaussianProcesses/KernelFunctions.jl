@@ -16,6 +16,10 @@ end
 
 @functor TransformedKernel
 
+# Transforms can change the dimensionality of the inputs, hence only the transformed inputs
+# have to satisfy the requirements of `k.kernel`. They are checked when it is evaluated.
+requires_equal_dims(::TransformedKernel) = false
+
 (k::TransformedKernel)(x, y) = k.kernel(k.transform(x), k.transform(y))
 
 # Optimizations for scale transforms of simple kernels to save allocations:
