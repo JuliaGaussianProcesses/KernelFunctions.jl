@@ -19,10 +19,12 @@ using ForwardDiff: ForwardDiff
 using ReverseDiff: ReverseDiff
 using FiniteDifferences: FiniteDifferences
 using Compat: only
+using Mooncake: Mooncake
 using ADTypes:
     AbstractADType,
     AutoEnzyme,
     AutoForwardDiff,
+    AutoMooncake,
     AutoReverseDiff,
     AutoZygote,
     AutoFiniteDifferences

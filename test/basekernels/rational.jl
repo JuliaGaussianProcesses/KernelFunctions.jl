@@ -136,6 +136,9 @@
         # Standardised tests.
         TestUtils.test_interface(k, Float64)
         a = 1.0 + rand()
-        test_ADs(x -> GammaRationalKernel(; α=x[1], γ=x[2]), [a, 1 + 0.5 * rand()])
+        test_ADs(
+            x -> GammaRationalKernel(; α=exp(x[1]), γ=exp(x[2])),
+            log.([a, 1 + 0.5 * rand()]),
+        )
     end
 end

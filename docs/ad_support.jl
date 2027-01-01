@@ -1,6 +1,8 @@
 # Generates the page about AD support from the results recorded by the test suite, see
 # `write_ad_results` in test/test_utils.jl.
 
+const AD_ISSUES_URL = "https://github.com/JuliaGaussianProcesses/KernelFunctions.jl/issues"
+
 const AD_SUPPORT_INTRO = """
 # Automatic differentiation support
 
@@ -15,8 +17,8 @@ function read_ad_results(dir)
     isdir(dir) || return rows
     for (root, _, files) in walkdir(dir), file in filter(endswith(".tsv"), files)
         for line in Iterators.drop(eachline(joinpath(root, file)), 1)
-            julia, kernel, backend, scenario, status, reason = split(line, '\t')
-            push!(rows, (; julia, kernel, backend, scenario, status, reason))
+            julia, kernel, backend, scenario, status, reason, issue = split(line, '\t')
+            push!(rows, (; julia, kernel, backend, scenario, status, reason, issue))
         end
     end
     return unique(rows)
@@ -65,18 +67,23 @@ function ad_support_page(rows)
     isempty(failures) && return String(take!(io))
     println(io, "\n## Current failures\n")
     println(
-        io, "| Kernel or transform | Backend | Julia | Problem | Failing tests | Reason |"
+        io,
+        "| Kernel or transform | Backend | Julia | Problem | Failing tests | Reason | Issue |",
     )
-    println(io, "|:---|:---|:---|:---|:---|:---|")
-    key(r) = (r.kernel, r.backend, r.status, r.reason)
+    println(io, "|:---|:---|:---|:---|:---|:---|:---|")
+    key(r) = (r.kernel, r.backend, r.status, r.reason, r.issue)
     for k in sort(unique(map(key, failures)))
         group = filter(r -> key(r) == k, failures)
         julia = join(sort(unique(r.julia for r in group); by=VersionNumber), ", ")
         scenarios = join(("`$s`" for s in sort(unique(r.scenario for r in group))), ", ")
-        kernel, backend, status, reason = k
+        kernel, backend, status, reason, issue = k
         problem = status == "wrong" ? "**incorrect gradient**" : "error"
         reason = isempty(reason) ? "unknown" : reason
-        println(io, "| `$kernel` | $backend | $julia | $problem | $scenarios | $reason |")
+        link = isempty(issue) ? "–" : "[#$issue]($AD_ISSUES_URL/$issue)"
+        println(
+            io,
+            "| `$kernel` | $backend | $julia | $problem | $scenarios | $reason | $link |",
+        )
     end
     return String(take!(io))
 end

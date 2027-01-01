@@ -12,9 +12,9 @@ const ENZYME_BACKEND = AutoEnzyme(;
 )
 
 const DEFAULT_BACKENDS = if _TEST_ZYGOTE
-    [AutoZygote(), AutoForwardDiff(), AutoReverseDiff(), ENZYME_BACKEND]
+    [AutoZygote(), AutoForwardDiff(), AutoReverseDiff(), AutoMooncake(), ENZYME_BACKEND]
 else
-    [AutoForwardDiff(), AutoReverseDiff(), ENZYME_BACKEND]
+    [AutoForwardDiff(), AutoReverseDiff(), AutoMooncake(), ENZYME_BACKEND]
 end
 
 # Helper functions for kernel matrix tests
@@ -37,8 +37,8 @@ end
 
 """Gradient `Scenario` of `f` at `x` whose reference result comes from finite differences."""
 function gradient_scenario(f, x, contexts::DI.Context...; name=nothing)
-    # Enzyme only differentiates functions that return floating-point numbers, but kernels
-    # such as `ZeroKernel` and `WhiteKernel` return integers or booleans.
+    # Enzyme and Mooncake only support floating-point outputs, but kernels such as
+    # `ZeroKernel` and `WhiteKernel` return integers or booleans.
     g = float ∘ f
     res1 = DI.gradient(g, FD_BACKEND, x, contexts...)
     return Scenario{:gradient,:out}(g, x, contexts...; res1, name)
@@ -47,56 +47,61 @@ end
 # Known AD failures. Every matching scenario is still run, but as `@test_broken`: the tests
 # error once it unexpectedly passes, and its entry has to be removed. Entries consist of
 #   - kernel: name of the kernel (or of its transform, see `ad_name`)
-#   - backend: name of the AD package
+#   - backend: ADTypes type of the AD backend
 #   - scenario: pattern matching the names of the failing scenarios
 #   - affected: whether the current Julia version is affected
 #   - reason: short explanation
+#   - issue: number of the GitHub issue
 const KNOWN_AD_FAILURES = [
     (;
         kernel="MaternKernel",
-        backend="Enzyme",
+        backend=AutoEnzyme,
         scenario=r"^kernelmatrix\(|^kernelmatrix_diag\(k, A, B",
         affected=true,
         reason="no derivative of `besselk` w.r.t. its order, which is not detected as constant",
+        issue=630,
     ),
     (;
         kernel="FBMKernel",
-        backend="Enzyme",
+        backend=AutoEnzyme,
         scenario=r"^kernelmatrix_diag\(k, A, B",
         affected=VERSION < v"1.11",
         reason="incorrect gradients on Julia 1.10",
+        issue=629,
     ),
     (;
         kernel="RationalKernel",
-        backend="Enzyme",
+        backend=AutoEnzyme,
         scenario=r"^kernelmatrix_diag\(k, A, B",
         affected=VERSION < v"1.11",
         reason="incorrect gradients on Julia 1.10",
+        issue=629,
     ),
     (;
         kernel="SelectTransform (AxisArray)",
-        backend="Enzyme",
+        backend=AutoEnzyme,
         scenario=r"",
         affected=VERSION < v"1.11",
         reason="reductions over `AxisArray`s do not compile on Julia 1.10",
+        issue=631,
     ),
     (;
         kernel="SelectTransform (AxisArray)",
-        backend="ReverseDiff",
+        backend=AutoReverseDiff,
         scenario=r"",
         affected=true,
-        reason="`AxisArray` inputs are not supported",
+        reason="pullbacks index into plain arrays with `Symbol`s",
+        issue=526,
     ),
     (;
         kernel="SelectTransform (AxisArray)",
-        backend="Zygote",
+        backend=AutoZygote,
         scenario=r"",
         affected=true,
-        reason="`AxisArray` inputs are not supported",
+        reason="pullbacks index into plain arrays with `Symbol`s",
+        issue=526,
     ),
 ]
-
-backend_name(backend) = replace(string(nameof(typeof(backend))), r"^Auto" => "")
 
 ad_name(k::Kernel) = string(nameof(typeof(k)))
 ad_name(k::TransformedKernel) = string(nameof(typeof(k.transform)))
@@ -106,7 +111,7 @@ function known_failure(kernel, backend, scenario)
     i = findfirst(KNOWN_AD_FAILURES) do failure
         return failure.affected &&
                failure.kernel == kernel &&
-               failure.backend == backend_name(backend) &&
+               backend isa failure.backend &&
                occursin(failure.scenario, scenario)
     end
     return i === nothing ? nothing : KNOWN_AD_FAILURES[i]
@@ -125,11 +130,19 @@ function write_ad_results(group)
     julia = "$(VERSION.major).$(VERSION.minor)"
     open(joinpath(mkpath(dir), "$julia-$(isempty(group) ? "all" : group).tsv"), "w") do io
         println(
-            io, join(("julia", "kernel", "backend", "scenario", "status", "reason"), '\t')
+            io,
+            join(
+                ("julia", "kernel", "backend", "scenario", "status", "reason", "issue"),
+                '\t',
+            ),
         )
         for r in AD_RESULTS
             println(
-                io, join((julia, r.kernel, r.backend, r.scenario, r.status, r.reason), '\t')
+                io,
+                join(
+                    (julia, r.kernel, r.backend, r.scenario, r.status, r.reason, r.issue),
+                    '\t',
+                ),
             )
         end
     end
@@ -183,20 +196,22 @@ Failures of `kernel` listed in `KNOWN_AD_FAILURES` are marked as broken.
 """
 function test_gradients(scenarios, kernel; backends=DEFAULT_BACKENDS)
     @testset "AD correctness" begin
-        @testset "$(backend_name(backend))" for backend in backends
+        @testset "$(nameof(typeof(backend)))" for backend in backends
             @testset "$(scenario.name)" for scenario in scenarios
                 results = gradient_results(backend, scenario)
                 status = ad_status(results)
                 failure = known_failure(kernel, backend, scenario.name)
                 reason = failure === nothing ? "" : failure.reason
+                issue = failure === nothing ? "" : failure.issue
                 push!(
                     AD_RESULTS,
                     (;
                         kernel,
-                        backend=backend_name(backend),
+                        backend=nameof(typeof(backend)),
                         scenario=scenario.name,
                         status,
                         reason,
+                        issue,
                     ),
                 )
                 if failure !== nothing

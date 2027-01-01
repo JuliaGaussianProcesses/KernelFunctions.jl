@@ -85,7 +85,9 @@
             name="kernelmatrix(k, A, B; obsdim=1) w.r.t. A",
         ),
     ]
-    test_gradients(axisarray_scenarios, "SelectTransform (AxisArray)")
+    # Mooncake returns its own tangent type for `AxisArray`s, which cannot be compared.
+    backends = filter(b -> !(b isa AutoMooncake), DEFAULT_BACKENDS)
+    test_gradients(axisarray_scenarios, "SelectTransform (AxisArray)"; backends)
 
     @testset "single-index" begin
         t = SelectTransform(4)
