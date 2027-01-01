@@ -2,6 +2,23 @@
     rng = MersenneTwister(123456)
     metrics = (Euclidean(), SqEuclidean(), KernelFunctions.DotProduct())
     D = 3
+    backend = KernelFunctions.TullioBackend()
+
+    @testset "pairwise_backend" begin
+        X = rand(rng, D, 2)
+        default = KernelFunctions.DistancesBackend()
+        for d in metrics
+            @test @inferred(KernelFunctions.pairwise_backend(d, X)) === backend
+            @test @inferred(KernelFunctions.pairwise_backend(d, X, Float32.(X))) === backend
+            # unsupported arrays and types of numbers
+            for Y in (X', BigFloat.(X), ForwardDiff.Dual.(X), ReverseDiff.track(X))
+                @test @inferred(KernelFunctions.pairwise_backend(d, X, Y)) === default
+            end
+        end
+        @test KernelFunctions.pairwise_backend(Cityblock(), X) === default
+        @test KernelFunctions.pairwise_backend(KernelFunctions.Delta(), X) === default
+    end
+
     # The larger size is above the threshold for multi-threading
     @testset "$(nameof(typeof(d))), $T, N = $N" for d in metrics,
         T in (Float32, Float64),
@@ -38,7 +55,9 @@
     @testset "$(nameof(typeof(d))): rrule" for d in metrics
         X = rand(rng, D, 4)
         Y = rand(rng, D, 5)
-        test_rrule(KernelFunctions.pairwise_cols, d ⊢ NoTangent(), X, Y)
+        test_rrule(
+            KernelFunctions.pairwise_cols, backend ⊢ NoTangent(), d ⊢ NoTangent(), X, Y
+        )
     end
 
     # Above the threshold for multi-threading, since the gradient tests of the kernels are not
@@ -46,8 +65,8 @@
         b in (AutoMooncake(), ENZYME_BACKEND)
 
         X = rand(rng, D, 400)
-        _, pullback = ChainRulesCore.rrule(KernelFunctions.pairwise_cols, d, X, X)
-        ref = sum(pullback(ones(400, 400))[3:4])
+        _, pullback = ChainRulesCore.rrule(KernelFunctions.pairwise_cols, backend, d, X, X)
+        ref = sum(pullback(ones(400, 400))[4:5])
         f(X) = sum(KernelFunctions.pairwise(d, ColVecs(X)))
         @test DI.gradient(f, b, X) ≈ ref
     end
@@ -59,8 +78,10 @@
 
     @testset "derivative of Euclidean is zero for equal inputs" begin
         X = rand(rng, D, 4)
-        _, pullback = ChainRulesCore.rrule(KernelFunctions.pairwise_cols, Euclidean(), X, X)
-        X̄, Ȳ = pullback(Matrix(1.0I, 4, 4))[3:4]
+        _, pullback = ChainRulesCore.rrule(
+            KernelFunctions.pairwise_cols, backend, Euclidean(), X, X
+        )
+        X̄, Ȳ = pullback(Matrix(1.0I, 4, 4))[4:5]
         @test iszero(X̄)
         @test iszero(Ȳ)
     end

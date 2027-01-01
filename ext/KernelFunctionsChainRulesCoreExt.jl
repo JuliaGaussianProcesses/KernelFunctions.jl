@@ -11,9 +11,10 @@ using KernelFunctions:
     Sinus,
     ColVecs,
     RowVecs,
-    TullioMatrix,
-    TullioMetric,
-    pairwise_cols
+    TullioBackend,
+    pairwise_backend,
+    pairwise_cols,
+    pairwise_cotangents
 using LinearAlgebra: dot
 
 ## Forward Rules
@@ -238,32 +239,19 @@ end
 
 ## Reverse Rules for the metrics that are evaluated with Tullio
 
+ChainRulesCore.@non_differentiable pairwise_backend(::Any...)
+
 function ChainRulesCore.rrule(
-    ::typeof(pairwise_cols), d::TullioMetric, X::TullioMatrix, Y::TullioMatrix
+    ::typeof(pairwise_cols), b::TullioBackend, d, X::AbstractMatrix, Y::AbstractMatrix
 )
-    D = pairwise_cols(d, X, Y)
+    D = pairwise_cols(b, d, X, Y)
     project_X = ProjectTo(X)
     project_Y = ProjectTo(Y)
     function pairwise_cols_pullback(Δ)
         X̄, Ȳ = pairwise_cotangents(d, D, unthunk(Δ), X, Y)
-        return NoTangent(), NoTangent(), project_X(X̄), project_Y(Ȳ)
+        return NoTangent(), NoTangent(), NoTangent(), project_X(X̄), project_Y(Ȳ)
     end
     return D, pairwise_cols_pullback
-end
-
-pairwise_cotangents(::DotProduct, _, Δ, X, Y) = (Y * Δ', X * Δ)
-pairwise_cotangents(::SqEuclidean, _, Δ, X, Y) = difference_cotangents(2 .* Δ, X, Y)
-function pairwise_cotangents(::Euclidean, D, Δ, X, Y)
-    # As in the rule for pairs of vectors, the derivative is defined as 0 for x == y
-    W = map((δ, d) -> iszero(d) ? zero(δ / d) : δ / d, Δ, D)
-    return difference_cotangents(W, X, Y)
-end
-
-# X̄[:, i] = ∑ⱼ W[i, j] (X[:, i] - Y[:, j]) and Ȳ[:, j] = ∑ᵢ W[i, j] (Y[:, j] - X[:, i])
-function difference_cotangents(W, X, Y)
-    X̄ = X .* sum(W; dims=2)' .- Y * W'
-    Ȳ = Y .* sum(W; dims=1) .- X * W
-    return X̄, Ȳ
 end
 
 ## Reverse Rules for matrix wrappers
