@@ -15,11 +15,9 @@ By default, ``d`` is the Euclidean metric ``d(x, x') = \\|x - x'\\|_2``.
 $METRIC_WARNING
 See also: [`GammaExponentialKernel`](@ref)
 """
-struct SqExponentialKernel{M} <: SimpleKernel
-    metric::M
+@kwdef struct SqExponentialKernel{M} <: SimpleKernel
+    metric::M = Euclidean()
 end
-
-SqExponentialKernel(; metric=Euclidean()) = SqExponentialKernel(metric)
 
 kappa(::SqExponentialKernel, d::Real) = exp(-d^2 / 2)
 kappa(::SqExponentialKernel{<:Euclidean}, d²::Real) = exp(-d² / 2)
@@ -72,11 +70,9 @@ By default, ``d`` is the Euclidean metric ``d(x, x') = \\|x - x'\\|_2``.
 $METRIC_WARNING
 See also: [`GammaExponentialKernel`](@ref)
 """
-struct ExponentialKernel{M} <: SimpleKernel
-    metric::M
+@kwdef struct ExponentialKernel{M} <: SimpleKernel
+    metric::M = Euclidean()
 end
-
-ExponentialKernel(; metric=Euclidean()) = ExponentialKernel(metric)
 
 kappa(::ExponentialKernel, d::Real) = exp(-d)
 
@@ -125,12 +121,12 @@ See also: [`ExponentialKernel`](@ref), [`SqExponentialKernel`](@ref)
 [^RW]: C. E. Rasmussen & C. K. I. Williams (2006). Gaussian Processes for Machine Learning.
 """
 struct GammaExponentialKernel{Tγ<:Real,M} <: SimpleKernel
-    γ::Vector{Tγ}
+    γ::Tγ
     metric::M
 
     function GammaExponentialKernel(γ::Real, metric)
         @check_args(GammaExponentialKernel, γ, zero(γ) < γ ≤ 2, "γ ∈ (0, 2]")
-        return new{typeof(γ),typeof(metric)}([γ], metric)
+        return new{typeof(γ),typeof(metric)}(γ, metric)
     end
 end
 
@@ -140,14 +136,12 @@ end
 
 @functor GammaExponentialKernel
 
-kappa(κ::GammaExponentialKernel, d::Real) = exp(-d^only(κ.γ))
+kappa(κ::GammaExponentialKernel, d::Real) = exp(-d^κ.γ)
 
 metric(k::GammaExponentialKernel) = k.metric
 
 iskroncompatible(::GammaExponentialKernel) = true
 
 function Base.show(io::IO, κ::GammaExponentialKernel)
-    return print(
-        io, "Gamma Exponential Kernel (γ = ", only(κ.γ), ", metric = ", κ.metric, ")"
-    )
+    return print(io, "Gamma Exponential Kernel (γ = ", κ.γ, ", metric = ", κ.metric, ")")
 end

@@ -15,26 +15,24 @@ julia> t(x) == [sinpi(2 * f * x), cospi(2 * f * x)]
 true
 ```
 """
-struct PeriodicTransform{Tf<:AbstractVector{<:Real}} <: Transform
+struct PeriodicTransform{Tf<:Real} <: Transform
     f::Tf
 end
 
 @functor PeriodicTransform
 
-PeriodicTransform(f::Real) = PeriodicTransform([f])
-
 dim(t::PeriodicTransform) = 2
 
-(t::PeriodicTransform)(x::Real) = [sinpi(2 * only(t.f) * x), cospi(2 * only(t.f) * x)]
+(t::PeriodicTransform)(x::Real) = [sinpi(2 * t.f * x), cospi(2 * t.f * x)]
 
 function _map(t::PeriodicTransform, x::AbstractVector{<:Real})
-    return RowVecs(hcat(sinpi.((2 * only(t.f)) .* x), cospi.((2 * only(t.f)) .* x)))
+    return RowVecs(hcat(sinpi.((2 * t.f) .* x), cospi.((2 * t.f) .* x)))
 end
 
 function Base.isequal(t1::PeriodicTransform, t2::PeriodicTransform)
-    return isequal(only(t1.f), only(t2.f))
+    return isequal(t1.f, t2.f)
 end
 
 function Base.show(io::IO, t::PeriodicTransform)
-    return print(io, "Periodic Transform with frequency $(only(t.f))")
+    return print(io, "Periodic Transform with frequency $(t.f)")
 end

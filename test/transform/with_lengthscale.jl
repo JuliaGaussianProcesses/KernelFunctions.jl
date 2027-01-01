@@ -4,7 +4,7 @@
         kernel = @inferred(with_lengthscale(SqExponentialKernel(), l))
 
         @test kernel isa TransformedKernel{<:SqExponentialKernel,<:ScaleTransform}
-        @test kernel.transform.s[1] ≈ inv(l)
+        @test kernel.transform.s ≈ inv(l)
     end
 
     @testset "ARDTransform" begin

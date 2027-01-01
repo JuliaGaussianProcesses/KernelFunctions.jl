@@ -12,28 +12,26 @@ For inputs ``x, x' \\in \\mathbb{R}^d``, the fractional Brownian motion kernel w
 k(x, x'; h) =  \\frac{\\|x\\|_2^{2h} + \\|x'\\|_2^{2h} - \\|x - x'\\|^{2h}}{2}.
 ```
 """
-struct FBMKernel{T<:Real} <: Kernel
-    h::Vector{T}
+@kwdef struct FBMKernel{T<:Real} <: Kernel
+    h::T = 0.5
     function FBMKernel(h::Real)
         @check_args(FBMKernel, h, zero(h) ≤ h ≤ one(h), "h ∈ [0, 1]")
-        return new{typeof(h)}([h])
+        return new{typeof(h)}(h)
     end
 end
-
-FBMKernel(; h::Real=0.5) = FBMKernel(h)
 
 @functor FBMKernel
 
 function (κ::FBMKernel)(x::AbstractVector{<:Real}, y::AbstractVector{<:Real})
-    return _fbm(sum(abs2, x), sum(abs2, y), sqeuclidean(x, y), only(κ.h))
+    return _fbm(sum(abs2, x), sum(abs2, y), sqeuclidean(x, y), κ.h)
 end
 
 function (κ::FBMKernel)(x::Real, y::Real)
-    return _fbm(abs2(x), abs2(y), abs2(x - y), only(κ.h))
+    return _fbm(abs2(x), abs2(y), abs2(x - y), κ.h)
 end
 
 function Base.show(io::IO, κ::FBMKernel)
-    return print(io, "Fractional Brownian Motion Kernel (h = ", only(κ.h), ")")
+    return print(io, "Fractional Brownian Motion Kernel (h = ", κ.h, ")")
 end
 
 _fbm(modX, modY, modXY, h) = (modX^h + modY^h - _pow_sqdist(modXY, h)) / 2
@@ -64,7 +62,7 @@ function kernelmatrix(κ::FBMKernel, x::AbstractVector)
     modx = _mod(x)
     modx_wide = modx * ones(eltype(modx), 1, length(modx)) # ad perf hack -- is unit tested
     modxx = pairwise(SqEuclidean(), x)
-    return _fbm.(modx_wide, modx_wide', modxx, only(κ.h))
+    return _fbm.(modx_wide, modx_wide', modxx, κ.h)
 end
 
 function kernelmatrix!(K::AbstractMatrix, κ::FBMKernel, x::AbstractVector)
@@ -78,7 +76,7 @@ function kernelmatrix(κ::FBMKernel, x::AbstractVector, y::AbstractVector)
     modxy = pairwise(SqEuclidean(), x, y)
     modx_wide = _mod(x) * ones(eltype(modxy), 1, length(y)) # ad perf hack -- is unit tested
     mody_wide = _mod(y) * ones(eltype(modxy), 1, length(x)) # ad perf hack -- is unit tested
-    return _fbm.(modx_wide, mody_wide', modxy, only(κ.h))
+    return _fbm.(modx_wide, mody_wide', modxy, κ.h)
 end
 
 function kernelmatrix!(
@@ -92,10 +90,10 @@ end
 function kernelmatrix_diag(κ::FBMKernel, x::AbstractVector)
     modx = _mod(x)
     modxx = colwise(SqEuclidean(), x)
-    return _fbm.(modx, modx, modxx, only(κ.h))
+    return _fbm.(modx, modx, modxx, κ.h)
 end
 
 function kernelmatrix_diag(κ::FBMKernel, x::AbstractVector, y::AbstractVector)
     modxy = colwise(SqEuclidean(), x, y)
-    return _fbm.(_mod(x), _mod(y), modxy, only(κ.h))
+    return _fbm.(_mod(x), _mod(y), modxy, κ.h)
 end
