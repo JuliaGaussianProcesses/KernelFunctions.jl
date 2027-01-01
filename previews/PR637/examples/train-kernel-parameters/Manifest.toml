@@ -2,7 +2,7 @@
 
 julia_version = "1.13.6"
 manifest_format = "2.1"
-project_hash = "6e818db8bdaa2798fd310a41e620fd877c937b0e"
+project_hash = "36b55151c4fda91976f941d9d51c2e86a1cc8f42"
 
 [[deps.ADTypes]]
 git-tree-sha1 = "00374eeeb7065e0d08fbc44a813d41ed109a4ffa"
@@ -863,11 +863,11 @@ version = "0.10.11"
 
 [[deps.KernelFunctions]]
 deps = ["Compat", "CompositionsBase", "Distances", "FillArrays", "Functors", "IrrationalConstants", "LinearAlgebra", "LogExpFunctions", "Random", "SpecialFunctions", "Statistics", "StatsBase", "TensorCore"]
-git-tree-sha1 = "75dadaefb73802ed800663d22258a537849b830d"
-repo-rev = "8b0d2c6219543eaaea02b729013b04cf9373742c"
+git-tree-sha1 = "cfcf9a3ea0dcc6df558c6ba0cc489dfdc18c46e8"
+repo-rev = "8f484286b13ebc0ff5f7a13120a926717169cab6"
 repo-url = "/home/runner/work/KernelFunctions.jl/KernelFunctions.jl"
 uuid = "ec8451be-7e33-11e9-00cf-bbf324bd1392"
-version = "0.11.4"
+version = "0.11.5"
 
     [deps.KernelFunctions.extensions]
     KernelFunctionsChainRulesCoreExt = "ChainRulesCore"
