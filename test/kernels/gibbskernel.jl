@@ -10,4 +10,13 @@
     @test k_gibbs(x, y) ≈
         sqrt((2 * ell(x) * ell(y)) / (ell(x)^2 + ell(y)^2)) *
           exp(-(x - y)^2 / (ell(x)^2 + ell(y)^2))
+
+    # the exponent of the prefactor is half the input dimension
+    x = randn(2)
+    y = randn(2)
+    @test k_gibbs(x, y) ≈
+        (2 * ell(x) * ell(y)) / (ell(x)^2 + ell(y)^2) *
+          exp(-sum(abs2, x - y) / (ell(x)^2 + ell(y)^2))
+    X = [[i, j] for i in -2.0:2.0 for j in -2.0:2.0]
+    @test eigmin(Symmetric(kernelmatrix(k_gibbs, X))) > 0
 end
