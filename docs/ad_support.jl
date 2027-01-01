@@ -18,18 +18,19 @@ function ad_support_page(failures)
         The table below lists all known failures in these tests. It is generated from the list
         used by the tests, which fail if a failure is missing or no longer occurs.
 
-        | Kernel or transform | Backend | Affected | Problem | Issue |
-        |:---|:---|:---|:---|:---|
+        | Kernel or transform | Backend | Julia | Affected | Problem | Issue |
+        |:---|:---|:---|:---|:---|:---|
         """,
     )
     url = "https://github.com/JuliaGaussianProcesses/KernelFunctions.jl/issues"
     for f in sort(failures; by=f -> (f.kernel, string(nameof(f.backend))))
         backend = replace(string(nameof(f.backend)), r"^Auto" => "")
+        julia = f.fixed_in === nothing ? "all" : "< $(f.fixed_in.major).$(f.fixed_in.minor)"
         # The scenarios are prefixes of calls
         calls = join(("`$s, …)`" for s in f.scenarios), ", ")
         println(
             io,
-            "| `$(f.kernel)` | $backend | $calls | $(f.reason) | [#$(f.issue)]($url/$(f.issue)) |",
+            "| `$(f.kernel)` | $backend | $julia | $calls | $(f.reason) | [#$(f.issue)]($url/$(f.issue)) |",
         )
     end
     return String(take!(io))
