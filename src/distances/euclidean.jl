@@ -18,8 +18,10 @@ _sqrt_sqdist(d²::Real) = _is_primal_zero(d²) ? float(zero(d²)) : sqrt(d²)
 # Power `d^p` of a (squared) distance
 function _pow_dist(d::Real, p::Real)
     _is_primal_zero(d) || return d^p
-    # The value of `0^p`. `^` is avoided since `0^p` is `NaN`-prone for dual numbers, too.
-    z = zero(d) * zero(p)
+    # The value of `0^p`. `^` is avoided since `0^p` is `NaN`-prone for dual numbers, too. `z`
+    # depends on `d` such that its derivative in Zygote is zero instead of `nothing`, which is
+    # not supported by the pullbacks of the distances.
+    z = d * zero(p)
     return _is_primal_zero(p) ? one(z) : z
 end
 
