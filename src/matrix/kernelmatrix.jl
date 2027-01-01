@@ -24,30 +24,36 @@ See also: [`ColVecs`](@ref), [`RowVecs`](@ref)
 kernelmatrix!
 
 """
-    kernelmatrix([T::Type, ]κ::Kernel, x::AbstractVector)
+    kernelmatrix([T::Type,] κ::Kernel, x::AbstractVector)
 
 Compute the kernel `κ` for each pair of inputs in `x`.
 Returns a matrix of size `(length(x), length(x))` satisfying
 `kernelmatrix(κ, x)[p, q] == κ(x[p], x[q])`.
 
-    kernelmatrix([T::Type, ]κ::Kernel, x::AbstractVector, y::AbstractVector)
+    kernelmatrix([T::Type,] κ::Kernel, x::AbstractVector, y::AbstractVector)
 
 Compute the kernel `κ` for each pair of inputs in `x` and `y`.
 Returns a matrix of size `(length(x), length(y))` satisfying
 `kernelmatrix(κ, x, y)[p, q] == κ(x[p], y[q])`.
 
-    kernelmatrix([T::Type, ]κ::Kernel, X::AbstractMatrix; obsdim)
-    kernelmatrix([T::Type, ]κ::Kernel, X::AbstractMatrix, Y::AbstractMatrix; obsdim)
+    kernelmatrix([T::Type,] κ::Kernel, X::AbstractMatrix; obsdim)
+    kernelmatrix([T::Type,] κ::Kernel, X::AbstractMatrix, Y::AbstractMatrix; obsdim)
 
-If `obsdim=1`, equivalent to `kernelmatrix([T, ]κ, RowVecs(X))` and
-`kernelmatrix([T, ]κ, RowVecs(X), RowVecs(Y))`, respectively.
-If `obsdim=2`, equivalent to `kernelmatrix([T, ]κ, ColVecs(X))` and
-`kernelmatrix([T, ]κ, ColVecs(X), ColVecs(Y))`, respectively.
+If `obsdim=1`, equivalent to `kernelmatrix([T,] κ, RowVecs(X))` and
+`kernelmatrix([T,] κ, RowVecs(X), RowVecs(Y))`, respectively.
+If `obsdim=2`, equivalent to `kernelmatrix([T,] κ, ColVecs(X))` and
+`kernelmatrix([T,] κ, ColVecs(X), ColVecs(Y))`, respectively.
 
-If the optional first argument `T` is given, the kernel matrix is returned as a matrix of
-type `T`, for example `Matrix{Float32}`. By default it is computed as usual and then
-converted to `T`. Loading PDMats.jl or Kronecker.jl adds specialized methods for
-`PDMats.PDMat` and `Kronecker.KroneckerProduct`.
+The optional first argument `T` is the desired type of the returned matrix, for example
+`Matrix{Float32}`. If it is omitted, the output type is determined by the kernel and the
+inputs. If it is given, the kernel matrix is computed as without `T` and then converted with
+`convert(T, K)`, so its entries can differ from the values above, e.g. due to rounding.
+
+Package extensions add specialized methods for some types:
+- `PDMat` (requires PDMats.jl): only for a single collection of inputs; a small term is
+  added to the diagonal to ensure positive definiteness.
+- `Kronecker.KroneckerProduct` (requires Kronecker.jl): a lazy Kronecker product, only for
+  some multi-output kernels and inputs.
 
 # Examples
 
