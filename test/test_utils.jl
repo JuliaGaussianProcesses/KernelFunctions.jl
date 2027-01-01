@@ -132,15 +132,20 @@ function Test.finish(ts::CollectingTestSet)
     return ts
 end
 
-"""Test results of comparing the gradient of `scenario` with its reference."""
+"""
+Test results of comparing the value and gradient of `scenario` with its references.
+
+Almost all of the runtime is compilation, since every scenario is a new function. Hence we
+call a single DI operator per scenario, instead of using
+`DifferentiationInterfaceTest.test_differentiation`, which compiles and tests many variants
+of each operator (with and without preparation, strict and non-strict, ...).
+"""
 function gradient_results(@nospecialize(backend), @nospecialize(scenario))
-    # The abstract element types avoid recompiling `test_differentiation` for every scenario.
-    backends = AbstractADType[backend]
-    scenarios = Scenario[scenario]
+    (; f, x, y, res1, contexts) = scenario
     ts = @testset CollectingTestSet "gradient" begin
-        test_differentiation(
-            backends, scenarios; isapprox=_isapprox_nothing, atol=1e-8, rtol=1e-5
-        )
+        value, grad = DI.value_and_gradient(f, backend, x, contexts...)
+        @test value ≈ y atol = 1e-8 rtol = 1e-5
+        @test _isapprox_nothing(grad, res1; atol=1e-8, rtol=1e-5)
     end
     return ts.results
 end

@@ -43,6 +43,7 @@ jobs:
       - uses: julia-actions/julia-buildpkg@v1
       - uses: julia-actions/julia-runtest@v1
         with:
+          optimize: '0' # the runtime of the tests is dominated by compilation
           coverage: ${{ matrix.version == 'lts' && matrix.os == 'ubuntu-latest' }}
         env:
           GROUP: ${{ matrix.group }}
