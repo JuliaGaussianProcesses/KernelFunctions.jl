@@ -3,14 +3,10 @@ name: Documentation
 on:
   push:
     branches:
-      - master
+      - main
     tags: '*'
   pull_request:
   workflow_dispatch:
-    inputs:
-      ci_run_id:
-        description: CI run whose AD results are shown (default - latest run on master)
-        required: false
 
 concurrency:
   # Skip intermediate builds: always.
@@ -20,7 +16,6 @@ concurrency:
 
 permissions:
   contents: write
-  actions: read
 
 jobs:
   docs:
@@ -33,17 +28,6 @@ jobs:
       - uses: julia-actions/cache@v3
       - name: Install dependencies
         run: julia --color=yes --project=docs/ -e 'using Pkg; Pkg.develop(PackageSpec(path=pwd())); Pkg.instantiate()'
-      # Without results, e.g. since they expired, the page about AD support only shows a note.
-      - name: Download AD test results
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RUN_ID: ${{ inputs.ci_run_id }}
-        run: |
-          if [ -z "$RUN_ID" ]; then
-            RUN_ID=$(gh run list --workflow ci.yml --branch master --event push --status completed --limit 1 --json databaseId --jq '.[0].databaseId')
-          fi
-          gh run download "$RUN_ID" --pattern 'ad-results-*' --dir docs/ad_results
       - name: Build and deploy
         env:
           GKSwstype: nul # turn off GR's interactive plotting for notebooks

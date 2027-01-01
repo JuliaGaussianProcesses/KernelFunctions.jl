@@ -11,7 +11,6 @@ JuliaGPsDocs.generate_examples(KernelFunctions)
 
 ### Generate the page about AD support
 include("ad_support.jl")
-generate_ad_support()
 
 ### Build documentation
 using Documenter
@@ -49,9 +48,7 @@ makedocs(;
     doctestfilters=JuliaGPsDocs.DOCTEST_FILTERS,
 )
 
-deploydocs(;
-    repo="github.com/JuliaGaussianProcesses/KernelFunctions.jl.git", push_preview=true
-)
+deploydocs(; repo="github.com/JuliaGaussianProcesses/KernelFunctions.jl.git", push_preview=true)
 
 # Remove JuliaGPsDocs (when running locally, we don't want to accidentally commit it)
 Pkg.rm("JuliaGPsDocs")

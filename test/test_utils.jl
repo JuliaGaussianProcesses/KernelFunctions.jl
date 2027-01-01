@@ -44,109 +44,18 @@ function gradient_scenario(f, x, contexts::DI.Context...; name=nothing)
     return Scenario{:gradient,:out}(g, x, contexts...; res1, name)
 end
 
-# Known AD failures. Every matching scenario is still run, but as `@test_broken`: the tests
-# error once it unexpectedly passes, and its entry has to be removed. Entries consist of
-#   - kernel: name of the kernel (or of its transform, see `ad_name`)
-#   - backend: ADTypes type of the AD backend
-#   - scenario: pattern matching the names of the failing scenarios
-#   - affected: whether the current Julia version is affected
-#   - reason: short explanation
-#   - issue: number of the GitHub issue
-const KNOWN_AD_FAILURES = [
-    (;
-        kernel="MaternKernel",
-        backend=AutoEnzyme,
-        scenario=r"^kernelmatrix\(|^kernelmatrix_diag\(k, A, B",
-        affected=true,
-        reason="no derivative of `besselk` w.r.t. its order, which is not detected as constant",
-        issue=630,
-    ),
-    (;
-        kernel="FBMKernel",
-        backend=AutoEnzyme,
-        scenario=r"^kernelmatrix_diag\(k, A, B",
-        affected=VERSION < v"1.11",
-        reason="incorrect gradients on Julia 1.10",
-        issue=629,
-    ),
-    (;
-        kernel="RationalKernel",
-        backend=AutoEnzyme,
-        scenario=r"^kernelmatrix_diag\(k, A, B",
-        affected=VERSION < v"1.11",
-        reason="incorrect gradients on Julia 1.10",
-        issue=629,
-    ),
-    (;
-        kernel="SelectTransform (AxisArray)",
-        backend=AutoEnzyme,
-        scenario=r"",
-        affected=VERSION < v"1.11",
-        reason="reductions over `AxisArray`s do not compile on Julia 1.10",
-        issue=631,
-    ),
-    (;
-        kernel="SelectTransform (AxisArray)",
-        backend=AutoReverseDiff,
-        scenario=r"",
-        affected=true,
-        reason="pullbacks index into plain arrays with `Symbol`s",
-        issue=526,
-    ),
-    (;
-        kernel="SelectTransform (AxisArray)",
-        backend=AutoZygote,
-        scenario=r"",
-        affected=true,
-        reason="pullbacks index into plain arrays with `Symbol`s",
-        issue=526,
-    ),
-]
+include("known_ad_failures.jl")
 
 ad_name(k::Kernel) = string(nameof(typeof(k)))
 ad_name(k::TransformedKernel) = string(nameof(typeof(k.transform)))
 
-"""Entry of `KNOWN_AD_FAILURES` that applies to `scenario`, or `nothing`."""
-function known_failure(kernel, backend, scenario)
-    i = findfirst(KNOWN_AD_FAILURES) do failure
-        return failure.affected &&
-               failure.kernel == kernel &&
+function is_known_failure(kernel, backend, scenario)
+    return any(KNOWN_AD_FAILURES) do failure
+        return failure.kernel == kernel &&
                backend isa failure.backend &&
-               occursin(failure.scenario, scenario)
+               (failure.fixed_in === nothing || VERSION < failure.fixed_in) &&
+               any(prefix -> startswith(scenario, prefix), failure.scenarios)
     end
-    return i === nothing ? nothing : KNOWN_AD_FAILURES[i]
-end
-
-# Outcomes of all AD tests, from which the documentation page about AD support is generated.
-const AD_RESULTS = NamedTuple[]
-
-"""
-Write `AD_RESULTS` to a tab-separated file in the directory `AD_RESULTS_DIR`, if this
-environment variable is set.
-"""
-function write_ad_results(group)
-    dir = get(ENV, "AD_RESULTS_DIR", "")
-    (isempty(dir) || isempty(AD_RESULTS)) && return nothing
-    julia = "$(VERSION.major).$(VERSION.minor)"
-    open(joinpath(mkpath(dir), "$julia-$(isempty(group) ? "all" : group).tsv"), "w") do io
-        println(
-            io,
-            join(
-                ("julia", "kernel", "backend", "scenario", "status", "reason", "issue"),
-                '\t',
-            ),
-        )
-        for r in AD_RESULTS
-            println(
-                io,
-                join(
-                    (julia, r.kernel, r.backend, r.scenario, r.status, r.reason, r.issue),
-                    '\t',
-                ),
-            )
-        end
-    end
-    return nothing
 end
 
 # Test set that collects the results of all nested test sets without reporting them.
@@ -199,23 +108,8 @@ function test_gradients(scenarios, kernel; backends=DEFAULT_BACKENDS)
         @testset "$(nameof(typeof(backend)))" for backend in backends
             @testset "$(scenario.name)" for scenario in scenarios
                 results = gradient_results(backend, scenario)
-                status = ad_status(results)
-                failure = known_failure(kernel, backend, scenario.name)
-                reason = failure === nothing ? "" : failure.reason
-                issue = failure === nothing ? "" : failure.issue
-                push!(
-                    AD_RESULTS,
-                    (;
-                        kernel,
-                        backend=nameof(typeof(backend)),
-                        scenario=scenario.name,
-                        status,
-                        reason,
-                        issue,
-                    ),
-                )
-                if failure !== nothing
-                    @test_broken status === :ok
+                if is_known_failure(kernel, backend, scenario.name)
+                    @test_broken ad_status(results) === :ok
                 else
                     foreach(r -> Test.record(Test.get_testset(), r), results)
                 end

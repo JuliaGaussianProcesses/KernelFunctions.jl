@@ -19,6 +19,10 @@ KernelFunctions.kappa(::MyKernel, d2::Real) = exp(-d2)
 KernelFunctions.metric(::MyKernel) = SqEuclidean()
 ```
 
+!!! warning
+    Not every `PreMetric` yields a positive definite kernel, and defining `kappa` and `metric` does not check this.
+    Make sure that your combination of `kappa` and `metric` is valid, see [Metrics and positive definiteness](@ref).
+
 ### Kernel for more complex kernels
 
 If your kernel does not satisfy such a representation, all you need to do is define `(k::MyKernel)(x, y)` and inherit from `Kernel`.
