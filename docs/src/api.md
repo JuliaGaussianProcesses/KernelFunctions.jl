@@ -97,12 +97,31 @@ packages with `using`.
 [*https://github.com/MichielStock/Kronecker.jl*](https://github.com/MichielStock/Kronecker.jl)
 ```@docs
 iskroncompatible
-kernelmatrix(::Type{<:Kronecker.KroneckerProduct}, k::Union{IndependentMOKernel,IntrinsicCoregionMOKernel}, x::MOI, y::MOI) where {MOI<:KernelFunctions.IsotopicMOInputsUnion}
 kernelkronmat
+```
+
+```@meta
+CurrentModule = Main
+```
+
+```@docs
+kernelmatrix(::Type{<:Kronecker.KroneckerProduct}, k::Union{IndependentMOKernel,IntrinsicCoregionMOKernel}, x::MOI, y::MOI) where {MOI<:KernelFunctions.IsotopicMOInputsUnion}
+```
+
+```@meta
+CurrentModule = KernelFunctions
 ```
 
 ### PDMats.jl
 [*https://github.com/JuliaStats/PDMats.jl*](https://github.com/JuliaStats/PDMats.jl)
+```@meta
+CurrentModule = Main
+```
+
 ```@docs
 kernelmatrix(::Type{<:PDMat}, ::Kernel, ::AbstractVector)
+```
+
+```@meta
+CurrentModule = KernelFunctions
 ```
