@@ -1,4 +1,45 @@
-# Known AD failures. Also shown in the documentation, see docs/ad_support.jl.
+# Tested AD support. Also shown in the documentation, see docs/ad_support.jl.
+
+# Names (see `ad_name`) of all kernels and transforms whose gradients are tested with
+# `test_ADs`, which errors if a kernel is missing here.
+const AD_TESTED = [
+    "ARDTransform",
+    "ChainTransform",
+    "ConstantKernel",
+    "CosineKernel",
+    "ExponentialKernel",
+    "ExponentiatedKernel",
+    "FBMKernel",
+    "FunctionTransform",
+    "GammaExponentialKernel",
+    "GammaRationalKernel",
+    "IntrinsicCoregionMOKernel",
+    "KernelProduct",
+    "KernelSum",
+    "KernelTensorProduct",
+    "LatentFactorMOKernel",
+    "LinearKernel",
+    "LinearMixingModelKernel",
+    "LinearTransform",
+    "Matern32Kernel",
+    "Matern52Kernel",
+    "Matern72Kernel",
+    "MaternKernel",
+    "NeuralNetworkKernel",
+    "NormalizedKernel",
+    "PeriodicKernel",
+    "PiecewisePolynomialKernel",
+    "PolynomialKernel",
+    "RationalKernel",
+    "ScaleTransform",
+    "ScaledKernel",
+    "SelectTransform",
+    "SqExponentialKernel",
+    "WhiteKernel",
+    "ZeroKernel",
+]
+
+# Known AD failures.
 #
 # Every matching scenario is still run, but as `@test_broken`: the tests error once it
 # unexpectedly passes, and its entry has to be removed. Entries consist of

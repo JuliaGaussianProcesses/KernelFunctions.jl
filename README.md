@@ -17,7 +17,7 @@ It provides a flexible framework for creating kernel functions and manipulating 
 The main goals of this package are:
 - **Flexibility**: operations between kernels should be fluid and easy without breaking, with a user-friendly API.
 - **Plug-and-play**: being model-agnostic; including the kernels before/after other steps should be straightforward. To interoperate well with generic packages for handling parameters like [ParameterHandling.jl](https://github.com/invenia/ParameterHandling.jl/) and FluxML's [Functors.jl](https://github.com/FluxML/Functors.jl/).
-- **Automatic Differentiation compatibility**: all kernel functions which _ought_ to be differentiable using AD packages like [ForwardDiff.jl](https://github.com/JuliaDiff/ForwardDiff.jl) or [Zygote.jl](https://github.com/FluxML/Zygote.jl) _should_ be. See the [list of known AD failures](https://juliagaussianprocesses.github.io/KernelFunctions.jl/dev/ad_support/).
+- **Automatic Differentiation compatibility**: all kernel functions which _ought_ to be differentiable using AD packages like [ForwardDiff.jl](https://github.com/JuliaDiff/ForwardDiff.jl) or [Zygote.jl](https://github.com/FluxML/Zygote.jl) _should_ be. See the [overview of tested AD support](https://juliagaussianprocesses.github.io/KernelFunctions.jl/dev/ad_support/).
 
 ## Examples
 
