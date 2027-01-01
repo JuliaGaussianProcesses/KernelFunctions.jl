@@ -241,3 +241,10 @@ end
 function validate_inplace_dims(K::AbstractVecOrMat, x::AbstractVector)
     return validate_inplace_dims(K, x, x)
 end
+
+# Shared warning, interpolated into the docstrings of all kernels with a `metric` argument.
+const METRIC_WARNING = """
+!!! warning "Not every metric yields a valid kernel"
+    The kernel is not guaranteed to be positive definite for an arbitrary `metric`.
+    See [Metrics and positive definiteness](@ref) for details.
+"""

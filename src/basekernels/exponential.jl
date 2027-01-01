@@ -12,6 +12,7 @@ k(x, x') = \\exp\\bigg(- \\frac{d(x, x')^2}{2}\\bigg).
 ```
 By default, ``d`` is the Euclidean metric ``d(x, x') = \\|x - x'\\|_2``.
 
+$METRIC_WARNING
 See also: [`GammaExponentialKernel`](@ref)
 """
 struct SqExponentialKernel{M} <: SimpleKernel
@@ -68,6 +69,7 @@ k(x, x') = \\exp\\big(- d(x, x')\\big).
 ```
 By default, ``d`` is the Euclidean metric ``d(x, x') = \\|x - x'\\|_2``.
 
+$METRIC_WARNING
 See also: [`GammaExponentialKernel`](@ref)
 """
 struct ExponentialKernel{M} <: SimpleKernel
@@ -117,6 +119,7 @@ k(x, x'; \\gamma) = \\exp\\big(- d(x, x')^{\\gamma}\\big).
 ```
 By default, ``d`` is the Euclidean metric ``d(x, x') = \\|x - x'\\|_2``.
 
+$METRIC_WARNING
 See also: [`ExponentialKernel`](@ref), [`SqExponentialKernel`](@ref)
 
 [^RW]: C. E. Rasmussen & C. K. I. Williams (2006). Gaussian Processes for Machine Learning.

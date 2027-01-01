@@ -10,6 +10,39 @@ KernelFunctions.metric(::CustomKernel) = SqEuclidean()
 
 However, there are kernels that can be implemented efficiently using "metrics" that do not respect all the definitions expected by Distances.jl. For this reason, KernelFunctions.jl provides additional "metrics" such as `DotProduct` ($\langle x, y \rangle$) and `Delta` ($\delta(x,y)$).
 
+## Metrics and positive definiteness
+
+A valid kernel must be positive definite, i.e., all of its kernel matrices must be positive semi-definite.
+Using a metric, even one that satisfies all the axioms of a distance, does **not** guarantee this.
+Whether `k(x, y) = f(d(x, y))` is positive definite depends on the function `f`, the metric `d`, and the input space.
+KernelFunctions.jl does not check it for you.
+
+For example, the squared exponential kernel is positive definite with the default `Euclidean` metric but not with the `Cityblock` metric:
+
+```jldoctest
+julia> using KernelFunctions, Distances, LinearAlgebra
+
+julia> x = vec([[a, b] for a in -1.0:1.0, b in -1.0:1.0]);
+
+julia> isposdef(kernelmatrix(SqExponentialKernel(), x))
+true
+
+julia> isposdef(kernelmatrix(SqExponentialKernel(; metric=Cityblock()), x))
+false
+```
+
+The `ExponentialKernel`, on the other hand, is positive definite with both of these metrics.
+
+The input space matters as well: even with the default `Euclidean` metric, the [`CosineKernel`](@ref) is positive definite only for one-dimensional inputs.
+
+Geodesic distances on curved spaces are another common pitfall: a squared exponential kernel based on the geodesic distance of a non-flat manifold is not positive definite for all length scales[^FLH].
+In particular, `SqExponentialKernel(; metric=SphericalAngle())` is not a valid kernel on the sphere.
+
+Unless you have a proof that a specific combination of kernel and metric is positive definite, you should assume that it is not.
+A positive definite kernel matrix for some set of inputs is not a proof.
+If you want to compare inputs in a different geometry, a safe alternative is to apply a [transformation](@ref input_transforms) to the inputs of a valid kernel, which always preserves positive definiteness.
+
+[^FLH]: A. Feragen, F. Lauze & S. Hauberg (2015). [Geodesic Exponential Kernels: When Curvature and Linearity Conflict](https://www.cv-foundation.org/openaccess/content_cvpr_2015/papers/Feragen_Geodesic_Exponential_Kernels_2015_CVPR_paper.pdf). CVPR.
 
 ## Adding a new metric
 
