@@ -54,7 +54,7 @@ const KNOWN_AD_FAILURES = [
         kernel="MaternKernel",
         backend=AutoEnzyme,
         scenarios=["kernelmatrix(k, A", "kernelmatrix_diag(k, A, B"],
-        fixed_in_julia=nothing,
+        fixed_in_julia=v"1.13",
         reason="no derivative of `besselk` w.r.t. its order, which is not detected as constant",
         issue=630,
     ),
