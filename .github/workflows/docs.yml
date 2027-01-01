@@ -16,6 +16,7 @@ concurrency:
 
 permissions:
   contents: write
+  statuses: write  # lets Documenter link the preview in pull requests
 
 jobs:
   docs:
