@@ -51,9 +51,9 @@ ad_name(k::TransformedKernel) = string(nameof(typeof(k.transform)))
 
 function is_known_failure(kernel, backend, scenario)
     return any(KNOWN_AD_FAILURES) do failure
-        return failure.kernel == kernel &&
+        return failure.affected &&
+               failure.kernel == kernel &&
                backend isa failure.backend &&
-               (failure.fixed_in === nothing || VERSION < failure.fixed_in) &&
                any(prefix -> startswith(scenario, prefix), failure.scenarios)
     end
 end
