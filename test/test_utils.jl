@@ -53,7 +53,7 @@ function is_known_failure(kernel, backend, scenario)
     return any(KNOWN_AD_FAILURES) do failure
         return failure.kernel == kernel &&
                backend isa failure.backend &&
-               (failure.fixed_in === nothing || VERSION < failure.fixed_in) &&
+               (failure.fixed_in_julia === nothing || VERSION < failure.fixed_in_julia) &&
                any(prefix -> startswith(scenario, prefix), failure.scenarios)
     end
 end

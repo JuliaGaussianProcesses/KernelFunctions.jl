@@ -25,7 +25,11 @@ function ad_support_page(failures)
     url = "https://github.com/JuliaGaussianProcesses/KernelFunctions.jl/issues"
     for f in sort(failures; by=f -> (f.kernel, string(nameof(f.backend))))
         backend = replace(string(nameof(f.backend)), r"^Auto" => "")
-        julia = f.fixed_in === nothing ? "all" : "< $(f.fixed_in.major).$(f.fixed_in.minor)"
+        julia = if f.fixed_in_julia === nothing
+            "all"
+        else
+            "< $(f.fixed_in_julia.major).$(f.fixed_in_julia.minor)"
+        end
         # The scenarios are prefixes of calls
         calls = join(("`$s, …)`" for s in f.scenarios), ", ")
         println(
