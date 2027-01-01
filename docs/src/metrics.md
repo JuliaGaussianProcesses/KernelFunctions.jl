@@ -33,6 +33,8 @@ false
 
 The `ExponentialKernel`, on the other hand, is positive definite with both of these metrics.
 
+The input space matters as well: even with the default `Euclidean` metric, the [`CosineKernel`](@ref) is positive definite only for one-dimensional inputs.
+
 Geodesic distances on curved spaces are another common pitfall: a squared exponential kernel based on the geodesic distance of a non-flat manifold is not positive definite for all length scales[^FLH].
 In particular, `SqExponentialKernel(; metric=SphericalAngle())` is not a valid kernel on the sphere.
 
