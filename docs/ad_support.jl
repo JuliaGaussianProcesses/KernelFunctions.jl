@@ -26,6 +26,13 @@ function concrete_names(T)
     return parentmodule(T) === KernelFunctions ? [string(nameof(T))] : String[]
 end
 
+# Link to the docstring of a kernel or transform, whose name may be followed by a remark in
+# parentheses. The docstring has to be included in the documentation.
+function name_link(name)
+    type, remark... = split(name, ' '; limit=2)
+    return join(["[`$type`](@ref KernelFunctions.$type)"; remark], " ")
+end
+
 function support_cell(name, backend)
     name in AD_TESTED || return "–"
     failures = filter(f -> f.kernel == name && f.backend === backend, KNOWN_AD_FAILURES)
@@ -38,7 +45,7 @@ function print_support_table(io, title, names)
     println(io, "|:---", "|:---:"^length(AD_BACKENDS), "|")
     for name in names
         cells = [support_cell(name, backend) for backend in AD_BACKENDS]
-        println(io, "| `$name` | ", join(cells, " | "), " |")
+        println(io, "| $(name_link(name)) | ", join(cells, " | "), " |")
     end
     return println(io)
 end
@@ -50,7 +57,7 @@ function print_failures_table(io)
         # The scenarios are prefixes of calls
         calls = join(("`$s, …)`" for s in f.scenarios), ", ")
         cells = (
-            "`$(f.kernel)`",
+            name_link(f.kernel),
             backend_title(f.backend),
             julia_versions(f),
             calls,
