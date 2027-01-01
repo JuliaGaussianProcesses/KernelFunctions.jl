@@ -26,11 +26,9 @@ By default, ``d`` is the Euclidean metric ``d(x, x') = \\|x - x'\\|_2``.
 
 $METRIC_WARNING
 """
-struct CosineKernel{M} <: SimpleKernel
-    metric::M
+@kwdef struct CosineKernel{M} <: SimpleKernel
+    metric::M = Euclidean()
 end
-
-CosineKernel(; metric=Euclidean()) = CosineKernel(metric)
 
 kappa(::CosineKernel, d::Real) = cospi(d)
 

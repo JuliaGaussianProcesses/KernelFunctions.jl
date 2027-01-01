@@ -76,11 +76,9 @@ By default, ``d`` is the Euclidean metric ``d(x, x') = \\|x - x'\\|_2``.
 $METRIC_WARNING
 See also: [`MaternKernel`](@ref)
 """
-struct Matern32Kernel{M} <: SimpleKernel
-    metric::M
+@kwdef struct Matern32Kernel{M} <: SimpleKernel
+    metric::M = Euclidean()
 end
-
-Matern32Kernel(; metric = Euclidean()) = Matern32Kernel(metric)
 
 function kappa(::Matern32Kernel, d::Real)
     s = sqrt(3 * one(d))
@@ -111,11 +109,9 @@ By default, ``d`` is the Euclidean metric ``d(x, x') = \\|x - x'\\|_2``.
 $METRIC_WARNING
 See also: [`MaternKernel`](@ref)
 """
-struct Matern52Kernel{M} <: SimpleKernel
-    metric::M
+@kwdef struct Matern52Kernel{M} <: SimpleKernel
+    metric::M = Euclidean()
 end
-
-Matern52Kernel(; metric = Euclidean()) = Matern52Kernel(metric)
 
 function kappa(::Matern52Kernel, d::Real)
     s = sqrt(5 * one(d))
@@ -146,11 +142,9 @@ By default, ``d`` is the Euclidean metric ``d(x, x') = \\|x - x'\\|_2``.
 $METRIC_WARNING
 See also: [`MaternKernel`](@ref)
 """
-struct Matern72Kernel{M} <: SimpleKernel
-    metric::M
+@kwdef struct Matern72Kernel{M} <: SimpleKernel
+    metric::M = Euclidean()
 end
-
-Matern72Kernel(; metric = Euclidean()) = Matern72Kernel(metric)
 
 function kappa(::Matern72Kernel, d::Real)
     s = sqrt(7 * one(d))

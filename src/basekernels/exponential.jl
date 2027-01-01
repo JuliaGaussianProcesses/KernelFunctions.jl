@@ -15,11 +15,9 @@ By default, ``d`` is the Euclidean metric ``d(x, x') = \\|x - x'\\|_2``.
 $METRIC_WARNING
 See also: [`GammaExponentialKernel`](@ref)
 """
-struct SqExponentialKernel{M} <: SimpleKernel
-    metric::M
+@kwdef struct SqExponentialKernel{M} <: SimpleKernel
+    metric::M = Euclidean()
 end
-
-SqExponentialKernel(; metric=Euclidean()) = SqExponentialKernel(metric)
 
 kappa(::SqExponentialKernel, d::Real) = exp(-d^2 / 2)
 kappa(::SqExponentialKernel{<:Euclidean}, d²::Real) = exp(-d² / 2)
@@ -72,11 +70,9 @@ By default, ``d`` is the Euclidean metric ``d(x, x') = \\|x - x'\\|_2``.
 $METRIC_WARNING
 See also: [`GammaExponentialKernel`](@ref)
 """
-struct ExponentialKernel{M} <: SimpleKernel
-    metric::M
+@kwdef struct ExponentialKernel{M} <: SimpleKernel
+    metric::M = Euclidean()
 end
-
-ExponentialKernel(; metric=Euclidean()) = ExponentialKernel(metric)
 
 kappa(::ExponentialKernel, d::Real) = exp(-d)
 
