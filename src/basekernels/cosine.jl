@@ -10,6 +10,8 @@ For inputs ``x, x'`` and metric ``d(\\cdot, \\cdot)``, the cosine kernel is defi
 k(x, x') = \\cos(\\pi d(x, x')).
 ```
 By default, ``d`` is the Euclidean metric ``d(x, x') = \\|x - x'\\|_2``.
+
+$METRIC_WARNING
 """
 struct CosineKernel{M} <: SimpleKernel
     metric::M
