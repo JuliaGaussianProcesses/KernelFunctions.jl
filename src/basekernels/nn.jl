@@ -57,8 +57,8 @@ function kernelmatrix_diag(k::NeuralNetworkKernel, x::AbstractVector{<:Real})
     return kernelmatrix_diag(k, _to_colvecs(x))
 end
 
-function kernelmatrix(::NeuralNetworkKernel, x::ColVecs, y::ColVecs)
-    validate_inputs(x, y)
+function kernelmatrix(k::NeuralNetworkKernel, x::ColVecs, y::ColVecs)
+    validate_inputs(k, x, y)
     X_2 = sum(x.X .* x.X; dims=1)
     Y_2 = sum(y.X .* y.X; dims=1)
     XY = x.X' * y.X
@@ -76,16 +76,16 @@ function kernelmatrix_diag(::NeuralNetworkKernel, x::ColVecs)
     return asin.(x_2 ./ (x_2 .+ 1))
 end
 
-function kernelmatrix_diag(::NeuralNetworkKernel, x::ColVecs, y::ColVecs)
-    validate_inputs(x, y)
+function kernelmatrix_diag(k::NeuralNetworkKernel, x::ColVecs, y::ColVecs)
+    validate_inputs(k, x, y)
     x_2 = vec(sum(x.X .* x.X; dims=1) .+ 1)
     y_2 = vec(sum(y.X .* y.X; dims=1) .+ 1)
     xy = vec(sum(x.X' .* y.X'; dims=2))
     return asin.(xy ./ sqrt.(x_2 .* y_2))
 end
 
-function kernelmatrix(::NeuralNetworkKernel, x::RowVecs, y::RowVecs)
-    validate_inputs(x, y)
+function kernelmatrix(k::NeuralNetworkKernel, x::RowVecs, y::RowVecs)
+    validate_inputs(k, x, y)
     X_2 = sum(x.X .* x.X; dims=2)
     Y_2 = sum(y.X .* y.X; dims=2)
     XY = x.X * y.X'
@@ -103,8 +103,8 @@ function kernelmatrix_diag(::NeuralNetworkKernel, x::RowVecs)
     return asin.(x_2 ./ (x_2 .+ 1))
 end
 
-function kernelmatrix_diag(::NeuralNetworkKernel, x::RowVecs, y::RowVecs)
-    validate_inputs(x, y)
+function kernelmatrix_diag(k::NeuralNetworkKernel, x::RowVecs, y::RowVecs)
+    validate_inputs(k, x, y)
     x_2 = vec(sum(x.X .* x.X; dims=2) .+ 1)
     y_2 = vec(sum(y.X .* y.X; dims=2) .+ 1)
     xy = vec(sum(x.X .* y.X; dims=2))

@@ -43,6 +43,8 @@ end
 
 Base.length(k::KernelProduct) = length(k.kernels)
 
+requires_equal_dims(k::KernelProduct) = any(requires_equal_dims, k.kernels)
+
 function _hadamard(f, ks::Tuple, args...)
     return f(first(ks), args...) .* _hadamard(f, Base.tail(ks), args...)
 end

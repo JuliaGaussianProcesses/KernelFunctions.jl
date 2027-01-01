@@ -88,6 +88,11 @@ nystrom
 NystromFact
 ```
 
+The following trait controls whether the dimensions of the inputs are checked for a kernel.
+```@docs
+requires_equal_dims
+```
+
 ## Conditional Utilities
 To keep the dependencies of KernelFunctions lean, it uses [package extensions](https://pkgdocs.julialang.org/v1/creating-packages/#Conditional-loading-of-code-in-packages-(Extensions)) to
 conditionally load some code. In order to enable the following functions, load the required

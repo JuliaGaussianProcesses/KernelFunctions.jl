@@ -66,76 +66,28 @@
     @test kernelmatrix(tx_row, X, Y; obsdim=2) ≈ kernelmatrix(ta_row, A, B; obsdim=2)
     @test kernelmatrix(tx_col, X, Z; obsdim=1) ≈ kernelmatrix(ta_col, A, C; obsdim=1)
 
-    @testset "$(backend)" for backend in [AutoForwardDiff()]
-        gx = DI.gradient(backend, X) do x
-            testfunction(tx_row, x, 2)
-        end
-        ga = DI.gradient(backend, A) do a
-            testfunction(ta_row, a, 2)
-        end
-        @test gx ≈ ga
-        gx = DI.gradient(backend, X) do x
-            testfunction(tx_col, x, 1)
-        end
-        ga = DI.gradient(backend, A) do a
-            testfunction(ta_col, a, 1)
-        end
-        @test gx ≈ ga
-        gx = DI.gradient(backend, X) do x
-            testfunction(tx_row, x, Y, 2)
-        end
-        ga = DI.gradient(backend, A) do a
-            testfunction(ta_row, a, B, 2)
-        end
-        @test gx ≈ ga
-        gx = DI.gradient(backend, X) do x
-            testfunction(tx_col, x, Z, 1)
-        end
-        ga = DI.gradient(backend, A) do a
-            testfunction(ta_col, a, C, 1)
-        end
-        @test gx ≈ ga
-    end
-
-    broken_backends = _TEST_ZYGOTE ? [AutoReverseDiff(), AutoZygote()] : [AutoReverseDiff()]
-    @testset "$(backend)" for backend in broken_backends
-        @test_broken let
-            gx = DI.gradient(backend, X) do x
-                testfunction(tx_row, x, 2)
-            end
-            ga = DI.gradient(backend, A) do a
-                testfunction(ta_row, a, 2)
-            end
-            gx ≈ ga
-        end
-        @test_broken let
-            gx = DI.gradient(backend, X) do x
-                testfunction(tx_col, x, 1)
-            end
-            ga = DI.gradient(backend, A) do a
-                testfunction(ta_col, a, 1)
-            end
-            gx ≈ ga
-        end
-        @test_broken let
-            gx = DI.gradient(backend, X) do x
-                testfunction(tx_row, x, Y, 2)
-            end
-            ga = DI.gradient(backend, A) do a
-                testfunction(ta_row, a, B, 2)
-            end
-            gx ≈ ga
-        end
-        @test_broken let
-            gx = DI.gradient(backend, X) do x
-                testfunction(tx_col, x, Z, 1)
-            end
-            ga = DI.gradient(backend, A) do a
-                testfunction(ta_col, a, C, 1)
-            end
-            gx ≈ ga
-        end
-    end
+    # Gradients w.r.t. an `AxisArray` should match those w.r.t. the underlying matrix.
+    axisarray_scenarios = [
+        gradient_scenario(
+            a -> testfunction(ta_row, a, 2), A; name="kernelmatrix(k, A; obsdim=2)"
+        ),
+        gradient_scenario(
+            a -> testfunction(ta_col, a, 1), A; name="kernelmatrix(k, A; obsdim=1)"
+        ),
+        gradient_scenario(
+            a -> testfunction(ta_row, a, B, 2),
+            A;
+            name="kernelmatrix(k, A, B; obsdim=2) w.r.t. A",
+        ),
+        gradient_scenario(
+            a -> testfunction(ta_col, a, C, 1),
+            A;
+            name="kernelmatrix(k, A, B; obsdim=1) w.r.t. A",
+        ),
+    ]
+    # Mooncake returns its own tangent type for `AxisArray`s, which cannot be compared.
+    backends = filter(b -> !(b isa AutoMooncake), DEFAULT_BACKENDS)
+    test_gradients(axisarray_scenarios, "SelectTransform (AxisArray)"; backends)
 
     @testset "single-index" begin
         t = SelectTransform(4)

@@ -13,7 +13,7 @@
 
     test_interface(k; rtol=1e-5)
     @test repr(k) == "Fractional Brownian Motion Kernel (h = $(h))"
-    test_ADs(FBMKernel; backends=[AutoForwardDiff(), AutoReverseDiff(), AutoMooncake()])
+    test_ADs(FBMKernel)
 
     @testset "scalar inputs" begin
         x, y = rand(rng, 2)
@@ -42,7 +42,7 @@
         # Gradient with respect to coinciding inputs: only the `x` norm contributes.
         x = rand(rng, 3)
         expected = h * sum(abs2, x)^(h - 1) * x
-        for backend in (AutoForwardDiff(), AutoReverseDiff())
+        for backend in (AutoForwardDiff(), AutoReverseDiff(), ENZYME_BACKEND)
             @test DI.gradient(z -> k(z, x), backend, x) ≈ expected
         end
     end
