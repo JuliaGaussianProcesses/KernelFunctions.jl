@@ -9,6 +9,9 @@ using PDMats, Kronecker  # we have to load all optional packages to generate the
 
 JuliaGPsDocs.generate_examples(KernelFunctions)
 
+### Generate the page about AD support
+include("ad_support.jl")
+
 ### Build documentation
 using Documenter
 
@@ -39,6 +42,7 @@ makedocs(;
         "transform.md",
         "metrics.md",
         "create_kernel.md",
+        "Automatic differentiation" => "ad_support.md",
         "API" => "api.md",
         "Design" => "design.md",
         "Examples" => JuliaGPsDocs.find_generated_examples(KernelFunctions),

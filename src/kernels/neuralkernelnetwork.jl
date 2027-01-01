@@ -52,19 +52,39 @@ end
 """
     NeuralKernelNetwork(primitives, nn)
 
-Constructs a Neural Kernel Network (NKN) [1].
+Neural kernel network (NKN)[^SZWZLG] that combines the kernels in `primitives` with the
+network `nn`.
 
-`primitives` are the based kernels, combined by `nn`.
+`primitives` is a `Primitive(kernels...)`. `nn` is a function that is applied to a matrix with
+one row per primitive kernel and one column per evaluated pair of inputs, and has to return a
+matrix with a single row. The result is a valid kernel if `nn` only consists of operations
+that preserve positive definiteness, such as the following layers:
 
-```julia
-k1 = 0.6 * (SEKernel() ∘ ScaleTransform(0.5))
-k2 = 0.4 * (Matern32Kernel() ∘ ScaleTransform(0.1))
-primitives = Primitive(k1, k2)
-nkn = NeuralKernelNetwork(primitives, Chain(LinearLayer(2, 2), product))
+- `LinearLayer(in, out)` computes `out` weighted sums of its `in` input rows. The weights are
+  initialized randomly and constrained to be positive.
+- `product` multiplies every two neighbouring rows.
+
+None of these names are exported.
+
+# Examples
+
+```jldoctest
+julia> using KernelFunctions: NeuralKernelNetwork, Primitive, LinearLayer, product
+
+julia> k1 = 0.6 * with_lengthscale(SEKernel(), 2.0);
+
+julia> k2 = 0.4 * with_lengthscale(Matern32Kernel(), 10.0);
+
+julia> nkn = NeuralKernelNetwork(Primitive(k1, k2), product ∘ LinearLayer(2, 2));
+
+julia> size(kernelmatrix(nkn, rand(5)))
+(5, 5)
+
+julia> NeuralKernelNetwork(Primitive(k1, k2), product)(0.3, 0.5) ≈ k1(0.3, 0.5) * k2(0.3, 0.5)
+true
 ```
 
-[1] - Sun, Shengyang, et al. "Differentiable compositional kernel learning for Gaussian
-    processes." International Conference on Machine Learning. PMLR, 2018.
+[^SZWZLG]: Sun, S., Zhang, G., Wang, C., Zeng, W., Li, J., & Grosse, R. (2018). Differentiable compositional kernel learning for Gaussian processes. ICML.
 """
 struct NeuralKernelNetwork{PT,NNT} <: Kernel
     primitives::PT

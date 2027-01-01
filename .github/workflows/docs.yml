@@ -15,7 +15,9 @@ concurrency:
   cancel-in-progress: ${{ startsWith(github.ref, 'refs/pull/') }}
 
 permissions:
+  actions: write  # lets julia-actions/cache delete old caches
   contents: write
+  statuses: write  # lets Documenter link the preview in pull requests
 
 jobs:
   docs:

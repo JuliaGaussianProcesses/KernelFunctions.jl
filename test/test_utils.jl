@@ -44,74 +44,22 @@ function gradient_scenario(f, x, contexts::DI.Context...; name=nothing)
     return Scenario{:gradient,:out}(g, x, contexts...; res1, name)
 end
 
-# Known AD failures. Every matching scenario is still run, but as `@test_broken`: the tests
-# error once it unexpectedly passes, and its entry has to be removed. Entries consist of
-#   - kernel: name of the kernel (or of its transform, see `ad_name`)
-#   - backend: ADTypes type of the AD backend
-#   - scenario: pattern matching the names of the failing scenarios
-#   - affected: whether the current Julia version is affected
-#   - reason: short explanation
-#   - issue: number of the GitHub issue
-const KNOWN_AD_FAILURES = [
-    (;
-        kernel="MaternKernel",
-        backend=AutoEnzyme,
-        scenario=r"^kernelmatrix\(|^kernelmatrix_diag\(k, A, B",
-        affected=true,
-        reason="no derivative of `besselk` w.r.t. its order, which is not detected as constant",
-        issue=630,
-    ),
-    (;
-        kernel="FBMKernel",
-        backend=AutoEnzyme,
-        scenario=r"^kernelmatrix_diag\(k, A, B",
-        affected=VERSION < v"1.11",
-        reason="incorrect gradients on Julia 1.10",
-        issue=629,
-    ),
-    (;
-        kernel="RationalKernel",
-        backend=AutoEnzyme,
-        scenario=r"^kernelmatrix_diag\(k, A, B",
-        affected=VERSION < v"1.11",
-        reason="incorrect gradients on Julia 1.10",
-        issue=629,
-    ),
-    (;
-        kernel="SelectTransform (AxisArray)",
-        backend=AutoEnzyme,
-        scenario=r"",
-        affected=VERSION < v"1.11",
-        reason="reductions over `AxisArray`s do not compile on Julia 1.10",
-        issue=631,
-    ),
-    (;
-        kernel="SelectTransform (AxisArray)",
-        backend=AutoReverseDiff,
-        scenario=r"",
-        affected=true,
-        reason="pullbacks index into plain arrays with `Symbol`s",
-        issue=526,
-    ),
-    (;
-        kernel="SelectTransform (AxisArray)",
-        backend=AutoZygote,
-        scenario=r"",
-        affected=true,
-        reason="pullbacks index into plain arrays with `Symbol`s",
-        issue=526,
-    ),
-]
+include("ad_support.jl")
 
 ad_name(k::Kernel) = string(nameof(typeof(k)))
 ad_name(k::TransformedKernel) = string(nameof(typeof(k.transform)))
 
+function check_ad_tested(kernel)
+    kernel in AD_TESTED || error("please add $kernel to `AD_TESTED` in test/ad_support.jl")
+    return nothing
+end
+
 function is_known_failure(kernel, backend, scenario)
     return any(KNOWN_AD_FAILURES) do failure
-        return failure.affected &&
-               failure.kernel == kernel &&
+        return failure.kernel == kernel &&
                backend isa failure.backend &&
-               occursin(failure.scenario, scenario)
+               (failure.fixed_in_julia === nothing || VERSION < failure.fixed_in_julia) &&
+               any(prefix -> startswith(scenario, prefix), failure.scenarios)
     end
 end
 
@@ -185,6 +133,7 @@ end
 function test_ADs(kernelfunction, args=nothing; backends=DEFAULT_BACKENDS, dims=[3, 3])
     k = args === nothing ? kernelfunction() : kernelfunction(args)
     scenarios = _kernel_scenarios(kernelfunction, args, dims, MersenneTwister(42))
+    check_ad_tested(ad_name(k))
     return test_gradients(scenarios, ad_name(k); backends)
 end
 
@@ -254,6 +203,7 @@ end
 """Test the gradients of the multi-output kernel `k` w.r.t. its continuous inputs."""
 function test_ADs(k::MOKernel; backends=DEFAULT_BACKENDS, dims=(in=3, out=2, obs=3))
     rng = MersenneTwister(42)
+    check_ad_tested(ad_name(k))
     return test_gradients(_mokernel_scenarios(k, dims, rng), ad_name(k); backends)
 end
 

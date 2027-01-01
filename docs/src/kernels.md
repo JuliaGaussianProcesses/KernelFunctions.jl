@@ -127,6 +127,7 @@ KernelSum
 KernelProduct
 KernelTensorProduct
 NormalizedKernel
+KernelFunctions.NeuralKernelNetwork
 ```
 
 ## Multi-output Kernels
