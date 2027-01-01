@@ -38,13 +38,13 @@ end</code></pre><p>The loss with our starting point:</p><pre><code class="langua
     grads = DI.gradient(loss, backend, θ)
     Optimise.update!(opt, θ, grads)
 end</code></pre><pre><code class="nohighlight hljs">BenchmarkTools.Trial: 10000 samples with 1 evaluation per sample.
- Range (min … max):  370.329 μs …   5.423 ms  ┊ GC (min … max):  0.00% … 86.38%
- Time  (median):     408.522 μs               ┊ GC (median):     0.00%
- Time  (mean ± σ):   489.870 μs ± 267.397 μs  ┊ GC (mean ± σ):  13.87% ± 17.59%
+ Range (min … max):  366.175 μs …   6.150 ms  ┊ GC (min … max):  0.00% … 82.40%
+ Time  (median):     410.500 μs               ┊ GC (median):     0.00%
+ Time  (mean ± σ):   495.866 μs ± 286.253 μs  ┊ GC (mean ± σ):  14.78% ± 17.97%
 
-   ▇█▁                                                           
-  ▄███▅▃▂▂▂▂▂▂▂▂▂▁▂▁▁▂▁▁▁▁▁▁▂▁▂▁▂▁▁▂▁▁▁▂▁▂▁▁▁▁▁▁▁▁▂▁▂▂▂▃▃▃▃▂▂▂▂ ▂
-  370 μs           Histogram: frequency by time         1.28 ms &lt;
+   █▄▅                                                           
+  ▃███▆▃▂▂▂▂▂▂▂▂▂▂▂▁▁▁▂▂▂▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▃▃▃▃▂▂ ▂
+  366 μs           Histogram: frequency by time         1.35 ms &lt;
 
  Memory estimate: 2.92 MiB, allocs estimate: 604.</code></pre><h3 id="Training-the-model"><a class="docs-heading-anchor" href="#Training-the-model">Training the model</a><a id="Training-the-model-1"></a><a class="docs-heading-anchor-permalink" href="#Training-the-model" title="Permalink"></a></h3><p>Setting an initial value and initializing the optimizer:</p><pre><code class="language-julia hljs">θ = log.(p0) # Initial vector
 opt = Optimise.AdaGrad(0.5)</code></pre><p>Optimize</p><pre><code class="language-julia hljs">anim = Animation()
@@ -88,14 +88,14 @@ initial_θ = ParameterHandling.value(raw_initial_θ)</code></pre><p>The loss at 
     opt = Optimise.AdaGrad(0.5)
     grads = DI.gradient(loss ∘ unflatten, backend, θ)
     Optimise.update!(opt, θ, grads)
-end</code></pre><pre><code class="nohighlight hljs">BenchmarkTools.Trial: 9369 samples with 1 evaluation per sample.
- Range (min … max):  420.141 μs …   5.795 ms  ┊ GC (min … max):  0.00% … 14.67%
- Time  (median):     456.736 μs               ┊ GC (median):     0.00%
- Time  (mean ± σ):   533.547 μs ± 252.739 μs  ┊ GC (mean ± σ):  13.35% ± 17.58%
+end</code></pre><pre><code class="nohighlight hljs">BenchmarkTools.Trial: 9030 samples with 1 evaluation per sample.
+ Range (min … max):  423.634 μs …   6.783 ms  ┊ GC (min … max):  0.00% … 14.23%
+ Time  (median):     469.927 μs               ┊ GC (median):     0.00%
+ Time  (mean ± σ):   552.864 μs ± 294.014 μs  ┊ GC (mean ± σ):  13.73% ± 17.35%
 
-   ▆█                                                            
-  ▄███▅▃▂▂▂▂▂▂▂▂▂▂▂▂▂▁▂▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▃▃▃▂ ▂
-  420 μs           Histogram: frequency by time         1.33 ms &lt;
+   █▇▇                                                           
+  ▅███▇▃▂▂▂▂▂▂▂▂▂▁▂▁▁▂▂▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▃▃▃▃▂ ▃
+  424 μs           Histogram: frequency by time         1.47 ms &lt;
 
  Memory estimate: 2.94 MiB, allocs estimate: 736.</code></pre><h3 id="Training-the-model-2"><a class="docs-heading-anchor" href="#Training-the-model-2">Training the model</a><a class="docs-heading-anchor-permalink" href="#Training-the-model-2" title="Permalink"></a></h3><p>Optimize</p><pre><code class="language-julia hljs">opt = Optimise.AdaGrad(0.5)
 for i in 1:15
@@ -112,7 +112,7 @@ Status &#96;~/work/KernelFunctions.jl/KernelFunctions.jl/examples/train-kernel-p
   &#91;31c24e10&#93; Distributions v0.25.137
   &#91;587475ba&#93; Flux v0.16.17
   &#91;f6369f11&#93; ForwardDiff v1.5.1
-  &#91;ec8451be&#93; KernelFunctions v0.12.0 &#96;/home/runner/work/KernelFunctions.jl/KernelFunctions.jl#3cae3d4&#96;
+  &#91;ec8451be&#93; KernelFunctions v0.12.0 &#96;/home/runner/work/KernelFunctions.jl/KernelFunctions.jl#5dc030c&#96;
   &#91;98b081ad&#93; Literate v2.21.1
   &#91;2412ca09&#93; ParameterHandling v0.5.0
   &#91;91a5bcdd&#93; Plots v1.41.11
@@ -132,12 +132,12 @@ Build Info:
   Official https://julialang.org release
 Platform Info:
   OS: Linux &#40;x86_64-linux-gnu&#41;
-  CPU: 4 × INTEL&#40;R&#41; XEON&#40;R&#41; PLATINUM 8573C
+  CPU: 4 × Intel&#40;R&#41; Xeon&#40;R&#41; 6975P-C
   WORD_SIZE: 64
-  LLVM: libLLVM-20.1.8 &#40;ORCJIT, emeraldrapids&#41;
+  LLVM: libLLVM-20.1.8 &#40;ORCJIT, graniterapids&#41;
   GC: Built with stock GC
 Threads: 1 default, 1 interactive, 1 GC &#40;on 4 virtual cores&#41;
 Environment:
   JULIA_LOAD_PATH &#61; :/home/runner/.julia/packages/JuliaGPsDocs/7M86H/src
 </pre>
-</details><hr/><p><em>This page was generated using <a href="https://github.com/fredrikekre/Literate.jl">Literate.jl</a>.</em></p></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../support-vector-machine/">« Support Vector Machine</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Friday 1 January 2027 18:18">Friday 1 January 2027</span>. Using Julia version 1.13.6.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
+</details><hr/><p><em>This page was generated using <a href="https://github.com/fredrikekre/Literate.jl">Literate.jl</a>.</em></p></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../support-vector-machine/">« Support Vector Machine</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Friday 1 January 2027 18:30">Friday 1 January 2027</span>. Using Julia version 1.13.6.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>

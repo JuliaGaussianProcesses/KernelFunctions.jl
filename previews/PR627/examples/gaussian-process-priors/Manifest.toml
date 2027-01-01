@@ -2,7 +2,7 @@
 
 julia_version = "1.13.6"
 manifest_format = "2.1"
-project_hash = "06e9d1ef3abda223756892c9848f3d30e08791d7"
+project_hash = "cf140e114c96b697ef2d78470c8073a1aa8853d8"
 
 [[deps.Accessors]]
 deps = ["CompositionsBase", "ConstructionBase", "Dates", "InverseFunctions", "MacroTools"]
@@ -473,8 +473,8 @@ version = "1.12.0"
 
 [[deps.KernelFunctions]]
 deps = ["Compat", "CompositionsBase", "Distances", "FillArrays", "Functors", "IrrationalConstants", "LinearAlgebra", "LogExpFunctions", "Random", "SpecialFunctions", "Statistics", "StatsBase", "TensorCore"]
-git-tree-sha1 = "252066dedf5a3ded4aec229c40f7f976104e1fca"
-repo-rev = "3cae3d496b3c7a2e5a4a9407eec345703c7d0747"
+git-tree-sha1 = "efb5f6776f9b1253b8c1b0b6c4c621fbe2b23cca"
+repo-rev = "5dc030c64ec7c5a111c04329ddb9588644973703"
 repo-url = "/home/runner/work/KernelFunctions.jl/KernelFunctions.jl"
 uuid = "ec8451be-7e33-11e9-00cf-bbf324bd1392"
 version = "0.12.0"
