@@ -9,11 +9,11 @@ position ``l(x)``.
 
 # Definition
 
-For inputs ``x, x'``, the Gibbs kernel with lengthscale function ``l(\cdot)``
+For inputs ``x, x' \in \mathbb{R}^d``, the Gibbs kernel with lengthscale function ``l(\cdot)``
 is defined as
 ```math
-k(x, x'; l) = \sqrt{\left(\frac{2 l(x) l(x')}{l(x)^2 + l(x')^2}\right)}
-\quad \exp{\left(-\frac{(x - x')^2}{l(x)^2 + l(x')^2}\right)}.
+k(x, x'; l) = \left(\frac{2 l(x) l(x')}{l(x)^2 + l(x')^2}\right)^{d/2}
+\quad \exp{\left(-\frac{\|x - x'\|_2^2}{l(x)^2 + l(x')^2}\right)}.
 ```
 
 For a constant function ``l \equiv c``, one recovers the [`SqExponentialKernel`](@ref)
@@ -41,6 +41,6 @@ function (k::GibbsKernel)(x, y)
     lx = lengthscale(x)
     ly = lengthscale(y)
     l = invsqrt2 * hypot(lx, ly)
-    kernel = (sqrt(lx * ly) / l) * with_lengthscale(SqExponentialKernel(), l)
+    kernel = (sqrt(lx * ly) / l)^length(x) * with_lengthscale(SqExponentialKernel(), l)
     return kernel(x, y)
 end
