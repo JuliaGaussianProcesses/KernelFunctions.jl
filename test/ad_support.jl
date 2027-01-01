@@ -67,6 +67,14 @@ const KNOWN_AD_FAILURES = [
         issue=629,
     ),
     (;
+        kernel="GammaRationalKernel",
+        backend=AutoEnzyme,
+        scenarios=["kernelmatrix_diag(k, A, B"],
+        fixed_in_julia=v"1.11",
+        reason="**incorrect gradients** without an error",
+        issue=629,
+    ),
+    (;
         kernel="RationalKernel",
         backend=AutoEnzyme,
         scenarios=["kernelmatrix_diag(k, A, B"],
