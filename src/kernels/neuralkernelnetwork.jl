@@ -72,6 +72,10 @@ struct NeuralKernelNetwork{PT,NNT} <: Kernel
 end
 @functor NeuralKernelNetwork
 
+function requires_equal_dims(k::NeuralKernelNetwork)
+    return any(requires_equal_dims, k.primitives.kernels)
+end
+
 # use this function to reshape the 1d array back to kernel matrix
 _rebuild_kernel(x, n, m) = reshape(x, n, m)
 _rebuild_diag(x) = reshape(x, :)
