@@ -25,12 +25,12 @@ $METRIC_WARNING
 See also: [`Matern12Kernel`](@ref), [`Matern32Kernel`](@ref), [`Matern52Kernel`](@ref), [`Matern72Kernel`](@ref)
 """
 struct MaternKernel{Tν<:Real,M} <: SimpleKernel
-    ν::Vector{Tν}
+    ν::Tν
     metric::M
 
     function MaternKernel(ν::Real, metric)
         @check_args(MaternKernel, ν, ν > zero(ν), "ν > 0")
-        return new{typeof(ν), typeof(metric)}([ν], metric)
+        return new{typeof(ν),typeof(metric)}(ν, metric)
     end
 end
 
@@ -38,7 +38,7 @@ MaternKernel(; nu::Real = 1.5, ν::Real = nu, metric = Euclidean()) = MaternKern
 
 @functor MaternKernel
 
-@inline kappa(k::MaternKernel, d::Real) = _matern(only(k.ν), d)
+@inline kappa(k::MaternKernel, d::Real) = _matern(k.ν, d)
 
 function _matern(ν::Real, d::Real)
     if iszero(_primal(d))
@@ -55,34 +55,28 @@ end
 
 metric(k::MaternKernel) = k.metric
 
-# There is no derivative of `besselk` with respect to its order. Enzyme only detects that `ν`
-# is constant if it is extracted before broadcasting, and Zygote would differentiate with
-# respect to `ν` if it was an argument of the broadcasted function.
-struct _MaternKappa{Tν<:Real}
-    ν::Tν
-end
-
-(κ::_MaternKappa)(d::Real) = _matern(κ.ν, d)
-
+# Broadcast instead of `map`, which is used for other kernels: on Julia < 1.13 Enzyme does not
+# detect in `map` that `ν` is constant, and there is no derivative of `besselk` with respect to
+# its order.
 function kernelmatrix(k::MaternKernel, x::AbstractVector, y::AbstractVector)
     validate_inputs(k, x, y)
-    return _MaternKappa(only(k.ν)).(pairwise(metric(k), x, y))
+    return Base.Fix1(kappa, k).(pairwise(metric(k), x, y))
 end
 
 function kernelmatrix(k::MaternKernel, x::AbstractVector)
-    return _MaternKappa(only(k.ν)).(pairwise(metric(k), x))
+    return Base.Fix1(kappa, k).(pairwise(metric(k), x))
 end
 
 function kernelmatrix_diag(k::MaternKernel, x::AbstractVector, y::AbstractVector)
-    return _MaternKappa(only(k.ν)).(colwise(metric(k), x, y))
+    return Base.Fix1(kappa, k).(colwise(metric(k), x, y))
 end
 
 function kernelmatrix_diag(k::MaternKernel, x::AbstractVector)
-    return _MaternKappa(only(k.ν)).(colwise(metric(k), x))
+    return Base.Fix1(kappa, k).(colwise(metric(k), x))
 end
 
 function Base.show(io::IO, κ::MaternKernel)
-    return print(io, "Matern Kernel (ν = ", only(κ.ν), ", metric = ", κ.metric, ")")
+    return print(io, "Matern Kernel (ν = ", κ.ν, ", metric = ", κ.metric, ")")
 end
 
 ## Matern12Kernel = ExponentialKernel aliased in exponential.jl
@@ -104,11 +98,9 @@ By default, ``d`` is the Euclidean metric ``d(x, x') = \\|x - x'\\|_2``.
 $METRIC_WARNING
 See also: [`MaternKernel`](@ref)
 """
-struct Matern32Kernel{M} <: SimpleKernel
-    metric::M
+@kwdef struct Matern32Kernel{M} <: SimpleKernel
+    metric::M = Euclidean()
 end
-
-Matern32Kernel(; metric = Euclidean()) = Matern32Kernel(metric)
 
 function kappa(::Matern32Kernel, d::Real)
     s = sqrt(3 * one(d))
@@ -139,11 +131,9 @@ By default, ``d`` is the Euclidean metric ``d(x, x') = \\|x - x'\\|_2``.
 $METRIC_WARNING
 See also: [`MaternKernel`](@ref)
 """
-struct Matern52Kernel{M} <: SimpleKernel
-    metric::M
+@kwdef struct Matern52Kernel{M} <: SimpleKernel
+    metric::M = Euclidean()
 end
-
-Matern52Kernel(; metric = Euclidean()) = Matern52Kernel(metric)
 
 function kappa(::Matern52Kernel, d::Real)
     s = sqrt(5 * one(d))
@@ -174,11 +164,9 @@ By default, ``d`` is the Euclidean metric ``d(x, x') = \\|x - x'\\|_2``.
 $METRIC_WARNING
 See also: [`MaternKernel`](@ref)
 """
-struct Matern72Kernel{M} <: SimpleKernel
-    metric::M
+@kwdef struct Matern72Kernel{M} <: SimpleKernel
+    metric::M = Euclidean()
 end
-
-Matern72Kernel(; metric = Euclidean()) = Matern72Kernel(metric)
 
 function kappa(::Matern72Kernel, d::Real)
     s = sqrt(7 * one(d))

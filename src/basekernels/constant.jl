@@ -98,55 +98,55 @@ k(x, x') = c.
 
 See also: [`ZeroKernel`](@ref)
 """
-struct ConstantKernel{Tc<:Real} <: SimpleKernel
-    c::Vector{Tc}
+@kwdef struct ConstantKernel{Tc<:Real} <: SimpleKernel
+    c::Tc = 1.0
 
-    function ConstantKernel(; c::Real=1.0)
+    function ConstantKernel(c::Real)
         @check_args(ConstantKernel, c, c >= zero(c), "c ≥ 0")
-        return new{typeof(c)}([c])
+        return new{typeof(c)}(c)
     end
 end
 
 @functor ConstantKernel
 
 # SimpleKernel interface
-kappa(κ::ConstantKernel, ::Real) = only(κ.c)
+kappa(κ::ConstantKernel, ::Real) = κ.c
 metric(::ConstantKernel) = Delta()
 
 # Does not depend on the inputs
 requires_equal_dims(::ConstantKernel) = false
 
 # Optimizations
-(k::ConstantKernel)(x, y) = only(k.c)
-kernelmatrix(k::ConstantKernel, x::AbstractVector) = Fill(only(k.c), length(x), length(x))
+(k::ConstantKernel)(x, y) = k.c
+kernelmatrix(k::ConstantKernel, x::AbstractVector) = Fill(k.c, length(x), length(x))
 function kernelmatrix(k::ConstantKernel, x::AbstractVector, y::AbstractVector)
     validate_inputs(k, x, y)
-    return Fill(only(k.c), length(x), length(y))
+    return Fill(k.c, length(x), length(y))
 end
 function kernelmatrix!(K::AbstractMatrix, k::ConstantKernel, x::AbstractVector)
     validate_inplace_dims(k, K, x)
-    return fill!(K, only(k.c))
+    return fill!(K, k.c)
 end
 function kernelmatrix!(
     K::AbstractMatrix, k::ConstantKernel, x::AbstractVector, y::AbstractVector
 )
     validate_inplace_dims(k, K, x, y)
-    return fill!(K, only(k.c))
+    return fill!(K, k.c)
 end
-kernelmatrix_diag(k::ConstantKernel, x::AbstractVector) = Fill(only(k.c), length(x))
+kernelmatrix_diag(k::ConstantKernel, x::AbstractVector) = Fill(k.c, length(x))
 function kernelmatrix_diag(k::ConstantKernel, x::AbstractVector, y::AbstractVector)
     validate_inputs(k, x, y)
-    return Fill(only(k.c), length(x))
+    return Fill(k.c, length(x))
 end
 function kernelmatrix_diag!(K::AbstractVector, k::ConstantKernel, x::AbstractVector)
     validate_inplace_dims(k, K, x)
-    return fill!(K, only(k.c))
+    return fill!(K, k.c)
 end
 function kernelmatrix_diag!(
     K::AbstractVector, k::ConstantKernel, x::AbstractVector, y::AbstractVector
 )
     validate_inplace_dims(k, K, x, y)
-    return fill!(K, only(k.c))
+    return fill!(K, k.c)
 end
 
-Base.show(io::IO, κ::ConstantKernel) = print(io, "Constant Kernel (c = ", only(κ.c), ")")
+Base.show(io::IO, κ::ConstantKernel) = print(io, "Constant Kernel (c = ", κ.c, ")")

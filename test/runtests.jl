@@ -19,6 +19,7 @@ using Zygote: Zygote
 using ForwardDiff: ForwardDiff
 using ReverseDiff: ReverseDiff
 using FiniteDifferences: FiniteDifferences
+using Functors: fmap
 using Compat: only
 using Mooncake: Mooncake
 using ADTypes:
@@ -197,6 +198,7 @@ include("test_utils.jl")
         end
 
         include("generic.jl")
+        include("functors.jl")
         include("chainrules.jl")
         include("zygoterules.jl")
 

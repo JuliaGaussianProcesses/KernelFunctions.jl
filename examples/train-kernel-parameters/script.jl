@@ -1,7 +1,7 @@
 # # Train Kernel Parameters
 
-# Here we show a few ways to train (optimize) the kernel (hyper)parameters at the example of kernel-based regression using KernelFunctions.jl.
-# All options are functionally identical, but differ a little in readability, dependencies, and computational cost.
+# Here we show two ways to train (optimize) the kernel (hyper)parameters at the example of kernel-based regression using KernelFunctions.jl.
+# Both options are functionally identical, but differ a little in readability, dependencies, and computational cost.
 
 # We load KernelFunctions and some other packages. Gradients are computed through [DifferentiationInterface.jl](https://github.com/JuliaDiff/DifferentiationInterface.jl), so you can swap `Zygote` for your favourite autodiff framework by changing `backend` below. Likewise, `Flux.optimise` can be replaced by any optimizer.
 
@@ -191,63 +191,3 @@ nothing #hide
 # Final loss
 
 (loss ∘ unflatten)(flat_θ)
-
-# ## Flux.destructure
-# If we don't want to write an explicit function to construct the kernel, we can alternatively use the `Flux.destructure` function.
-# Again, we need to ensure that the parameters are positive. Note that the `exp` function is now part of the loss function, instead of part of the kernel construction.
-
-# We could also use ParameterHandling.jl here.
-# To do so, one would remove the `exp`s from the loss function below and call `loss ∘ unflatten` as above.
-
-θ = [1.1, 0.1, 0.01, 0.001]
-
-kernel = (θ[1] * SqExponentialKernel() + θ[2] * Matern32Kernel()) ∘ ScaleTransform(θ[3])
-
-params, kernelc = Flux.destructure(kernel);
-
-# This returns the trainable `params` of the kernel and a function to reconstruct the kernel.
-kernelc(params)
-
-# From theory we know the prediction for a test set x given
-# the kernel parameters and normalization constant
-
-function f(x, x_train, y_train, θ)
-    k = kernelc(θ[1:3])
-    return kernelmatrix(k, x, x_train) * ((kernelmatrix(k, x_train) + (θ[4]) * I) \ y_train)
-end
-nothing #hide
-
-function loss(θ)
-    ŷ = f(x_train, x_train, y_train, exp.(θ))
-    return norm(y_train - ŷ) + exp(θ[4]) * norm(ŷ)
-end
-nothing #hide
-
-# Cost for one step
-
-@benchmark let θt = θ[:], optt = Optimise.AdaGrad(0.5)
-    grads = DI.gradient(loss, backend, θt)
-    Optimise.update!(optt, θt, grads)
-end
-
-# ### Training the model
-
-# The loss at our initial parameter values:
-θ = log.([1.1, 0.1, 0.01, 0.001]) # Initial vector
-loss(θ)
-
-# Initialize optimizer
-
-opt = Optimise.AdaGrad(0.5)
-nothing #hide
-
-# Optimize
-
-for i in 1:15
-    grads = DI.gradient(loss, backend, θ)
-    Optimise.update!(opt, θ, grads)
-end
-nothing #hide
-
-# Final loss
-loss(θ)

@@ -48,14 +48,15 @@ Finally there are additional functions you can define to bring in more features:
 
 KernelFunctions uses [Functors.jl](https://github.com/FluxML/Functors.jl) for specifying trainable kernel parameters
 in a way that is compatible with the [Flux ML framework](https://github.com/FluxML/Flux.jl).
-You can use `Functors.@functor` if all fields of your kernel struct are trainable. Note that optimization algorithms
-in Flux are not compatible with scalar parameters (yet), and hence vector-valued parameters should be preferred.
+You can use `Functors.@functor` if all fields of your kernel struct are trainable. Scalar parameters
+should be stored directly as scalars, as done by the kernels in this package. Note that `Flux.destructure` and the
+optimisers in Flux only consider parameters stored in arrays and ignore scalar parameters.
 
 ```julia
 import Functors
 
-struct MyKernel{T} <: KernelFunctions.Kernel
-    a::Vector{T}
+struct MyKernel{T<:Real} <: KernelFunctions.Kernel
+    a::T
 end
 
 Functors.@functor MyKernel
@@ -67,9 +68,9 @@ modified parameter values by [implementing `Functors.functor(::Type{<:MyKernel},
 ```julia
 import Functors
 
-struct MyKernel{T} <: KernelFunctions.Kernel
+struct MyKernel{T<:Real} <: KernelFunctions.Kernel
     n::Int
-    a::Vector{T}
+    a::T
 end
 
 function Functors.functor(::Type{<:MyKernel}, x::MyKernel)
