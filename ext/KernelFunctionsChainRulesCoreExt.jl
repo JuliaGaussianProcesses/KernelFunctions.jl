@@ -7,6 +7,8 @@ using IrrationalConstants: twoπ
 using KernelFunctions: KernelFunctions, Delta, DotProduct, Sinus, ColVecs, RowVecs
 using LinearAlgebra: dot
 
+ChainRulesCore.@non_differentiable KernelFunctions._ones_like(::Any...)
+
 ## Forward Rules
 
 # Note that this is type piracy as the derivative should be NaN for x == y.

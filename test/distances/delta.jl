@@ -7,4 +7,11 @@
     @test d(1, 2) == 0
     @test d(1, 1) == 1
     @test_throws DimensionMismatch d(rand(3), rand(4))
+
+    # Evaluation as a reduction, as on the GPU
+    for (a, b) in (([1, 2], [1, 2]), ([1, 2], [1, 3]), ([1, 2], [3, 2]))
+        init = Distances.eval_start(d, a, b)
+        op = (s, t) -> Distances.eval_reduce(d, s, t)
+        @test reduce(op, Distances.eval_op.(Ref(d), a, b); init) === d(a, b)
+    end
 end

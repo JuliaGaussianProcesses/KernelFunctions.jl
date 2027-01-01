@@ -278,6 +278,10 @@ function validate_output_size(K::AbstractVector, x::AbstractVector, y::AbstractV
     end
 end
 
+# Matrix of ones that can be combined with `x`, e.g. a `CuArray` if `x` is a `CuArray`.
+# Marked as non-differentiable in the ChainRulesCore extension, since it mutates.
+_ones_like(x::AbstractArray, dims::Int...) = fill!(similar(x, dims...), one(eltype(x)))
+
 # Shared warning, interpolated into the docstrings of all kernels with a `metric` argument.
 const METRIC_WARNING = """
 !!! warning "Not every metric yields a valid kernel"

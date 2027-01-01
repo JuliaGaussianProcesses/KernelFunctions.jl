@@ -109,6 +109,20 @@ It is implemented as a lightweight wrapper that constructs either a `RowVecs` or
 from your inputs, and passes this on.
 
 
+### GPU support
+
+`kernelmatrix` and `kernelmatrix_diag` of most kernels are computed on the GPU if the inputs are stored there:
+```julia
+using CUDA
+X = CUDA.rand(3, 100) # Float32
+kernelmatrix(Matern32Kernel(), ColVecs(X)) # 100×100 CuArray
+```
+Use `Float32` parameters, e.g. `2.0f0 * Matern32Kernel()`, to obtain `Float32` results, and move the parameters of transforms such as `ARDTransform` and `LinearTransform` to the GPU as well.
+
+Support is still incomplete. For example, `MaternKernel`, `GammaExponentialKernel` and `PeriodicKernel` do not work yet, and neither does `kernelmatrix_diag!` with `ColVecs` or `RowVecs` for most kernels.
+Kernels can use most metrics of [Distances.jl](https://github.com/JuliaStats/Distances.jl).
+A custom metric is supported if it is a subtype of `Distances.UnionMetric`, `Distances.UnionSemiMetric`, or `Distances.UnionPreMetric`, implements `Distances.eval_op` and, if needed, `Distances.eval_reduce` and `Distances.eval_end`. If it contains arrays, `Adapt.adapt_structure` has to be implemented as well.
+See [`test/cuda.jl`](https://github.com/JuliaGaussianProcesses/KernelFunctions.jl/blob/main/test/cuda.jl) for all tested kernels and known failures.
 
 ### Output Types
 
