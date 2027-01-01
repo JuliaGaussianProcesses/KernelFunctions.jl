@@ -12,9 +12,9 @@ const ENZYME_BACKEND = AutoEnzyme(;
 )
 
 const DEFAULT_BACKENDS = if _TEST_ZYGOTE
-    [AutoZygote(), AutoForwardDiff(), AutoReverseDiff(), ENZYME_BACKEND]
+    [AutoZygote(), AutoForwardDiff(), AutoReverseDiff(), AutoMooncake(), ENZYME_BACKEND]
 else
-    [AutoForwardDiff(), AutoReverseDiff(), ENZYME_BACKEND]
+    [AutoForwardDiff(), AutoReverseDiff(), AutoMooncake(), ENZYME_BACKEND]
 end
 
 # Helper functions for kernel matrix tests
@@ -37,8 +37,8 @@ end
 
 """Gradient `Scenario` of `f` at `x` whose reference result comes from finite differences."""
 function gradient_scenario(f, x, contexts::DI.Context...; name=nothing)
-    # Enzyme only differentiates functions that return floating-point numbers, but kernels
-    # such as `ZeroKernel` and `WhiteKernel` return integers or booleans.
+    # Enzyme and Mooncake only support floating-point outputs, but kernels such as
+    # `ZeroKernel` and `WhiteKernel` return integers or booleans.
     g = float ∘ f
     res1 = DI.gradient(g, FD_BACKEND, x, contexts...)
     return Scenario{:gradient,:out}(g, x, contexts...; res1, name)
