@@ -21,3 +21,5 @@ Distances.result_type(::Sinus{T}, Ta::Type, Tb::Type) where {T} = promote_type(T
     end
     return sum(abs2, sinpi.(a - b) ./ d.r)
 end
+
+metric_style(::Sinus) = ReductionStyle(+)

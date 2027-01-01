@@ -120,6 +120,7 @@ kernelmatrix(Matern32Kernel(), ColVecs(X)) # 100×100 CuArray
 Use `Float32` parameters, e.g. `2.0f0 * Matern32Kernel()`, to obtain `Float32` results, and move the parameters of transforms such as `ARDTransform` and `LinearTransform` to the GPU as well.
 
 Support is still incomplete. For example, `MaternKernel`, `GammaExponentialKernel` and `PeriodicKernel` do not work yet, and neither does `kernelmatrix_diag!` with `ColVecs` or `RowVecs` for most kernels.
+Kernels with a custom metric require an implementation of [`KernelFunctions.metric_style`](@ref).
 See [`test/cuda.jl`](https://github.com/JuliaGaussianProcesses/KernelFunctions.jl/blob/main/test/cuda.jl) for all tested kernels and known failures.
 
 ### Output Types

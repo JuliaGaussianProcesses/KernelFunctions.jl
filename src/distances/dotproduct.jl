@@ -19,3 +19,5 @@ Distances.result_type(::DotProduct, Ta::Type, Tb::Type) = promote_type(Ta, Tb)
     return Distances._evaluate(dist, a, b)
 end
 @inline (dist::DotProduct)(a::Number, b::Number) = a * b
+
+metric_style(::DotProduct) = ReductionStyle(+)

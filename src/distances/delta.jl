@@ -15,3 +15,6 @@ Base.@propagate_inbounds function (dist::Delta)(a::AbstractArray, b::AbstractArr
 end
 
 Distances.result_type(::Delta, Ta::Type, Tb::Type) = Bool
+@inline Distances.eval_op(::Delta, a::Real, b::Real) = a == b
+
+metric_style(::Delta) = ReductionStyle(&)

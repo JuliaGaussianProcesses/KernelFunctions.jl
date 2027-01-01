@@ -41,7 +41,6 @@ _on_gpu(K) = K isa Union{CuArray,KernelFunctions.FillArrays.AbstractFill}
 #     evaluate the kernel for every pair of observations, which are views of a `CuArray`.
 #   - Kernels that store their scalar parameters as `Vector`s can't be passed to the GPU.
 #     Fixed by https://github.com/JuliaGaussianProcesses/KernelFunctions.jl/pull/627
-#   - Some methods multiply with a `Matrix` of `ones`.
 const BROKEN_DIAG! = ("kernelmatrix_diag!",)
 const BROKEN_INPLACE = ("kernelmatrix!", "kernelmatrix_diag!")
 const BROKEN_ALL = ("kernelmatrix",)
@@ -63,6 +62,13 @@ function test_gpu(kernel, (x, y, z); kernel_gpu=kernel, broken=())
     end
 end
 
+# Custom metric that is supported on the GPU, see `KernelFunctions.metric_style`
+struct HalfCityblock <: Distances.UnionMetric end
+(d::HalfCityblock)(a, b) = Distances._evaluate(d, a, b, nothing)
+Distances.eval_op(::HalfCityblock, a, b) = abs(a - b)
+Distances.eval_end(::HalfCityblock, s) = s / 2
+KernelFunctions.metric_style(::HalfCityblock) = KernelFunctions.ReductionStyle(+)
+
 @testset "cuda" begin
     @test CUDA.functional()
     CUDA.allowscalar(false)
@@ -79,6 +85,7 @@ end
             Euclidean(),
             SqEuclidean(),
             Cityblock(),
+            HalfCityblock(),
             KernelFunctions.DotProduct(),
             KernelFunctions.Delta(),
             KernelFunctions.Sinus(Float32[0.5, 1, 2]),
@@ -118,6 +125,11 @@ end
             )
             @test_throws DimensionMismatch KernelFunctions.colwise(d, xgpu, ygpu)
         end
+
+        # Unsupported metrics
+        x = ColVecs(CuArray(first(colvecs).X))
+        @test_throws ArgumentError KernelFunctions.pairwise(Chebyshev(), x)
+        @test_throws ArgumentError KernelFunctions.colwise(Chebyshev(), x, x)
     end
 
     # `reals` and `vecs` are the known failures for `Vector` and `ColVecs`/`RowVecs` inputs
@@ -166,12 +178,7 @@ end
         (kernel=GammaExponentialKernel(; γ=1.5f0), reals=BROKEN_ALL, vecs=BROKEN_ALL),
         # Additionally, `besselk` is not available on the GPU
         (kernel=MaternKernel(; ν=1.3f0), reals=BROKEN_ALL, vecs=BROKEN_ALL),
-        # Additionally, `kernelmatrix` multiplies with a `Matrix` of `ones`
-        (
-            kernel=FBMKernel(; h=0.3f0),
-            reals=("kernelmatrix(", BROKEN_INPLACE...),
-            vecs=("kernelmatrix(", BROKEN_INPLACE...),
-        ),
+        (kernel=FBMKernel(; h=0.3f0), reals=BROKEN_INPLACE, vecs=BROKEN_INPLACE),
         # Only defined for pairs of observations
         (kernel=WienerKernel(; i=0), reals=(), vecs=BROKEN_ALL),
         (kernel=WienerKernel(; i=1), reals=(), vecs=BROKEN_ALL),
@@ -189,10 +196,8 @@ end
         (
             kernel=NormalizedKernel(ExponentiatedKernel()),
             # `first(x)` is a scalar operation if `x` is a vector of reals
-            reals=(
-                "kernelmatrix(", "kernelmatrix_diag(k, x)", "kernelmatrix_diag!(K, k, x)"
-            ),
-            vecs=("kernelmatrix(", "kernelmatrix_diag!(K, k, x, z)"),
+            reals=("kernelmatrix_diag(k, x)", "kernelmatrix_diag!(K, k, x)"),
+            vecs=("kernelmatrix_diag!(K, k, x, z)",),
         ),
         # Transforms
         (kernel=SqExponentialKernel() ∘ ScaleTransform(2.0f0), reals=(), vecs=BROKEN_DIAG!),
