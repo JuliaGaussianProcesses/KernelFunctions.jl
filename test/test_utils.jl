@@ -8,9 +8,9 @@ const _TEST_ZYGOTE = VERSION < v"1.12"
 const FD_BACKEND = AutoFiniteDifferences(; fdm=FiniteDifferences.central_fdm(5, 1))
 
 const DEFAULT_BACKENDS = if _TEST_ZYGOTE
-    [AutoZygote(), AutoForwardDiff(), AutoReverseDiff()]
+    [AutoZygote(), AutoForwardDiff(), AutoReverseDiff(), AutoMooncake()]
 else
-    [AutoForwardDiff(), AutoReverseDiff()]
+    [AutoForwardDiff(), AutoReverseDiff(), AutoMooncake()]
 end
 
 # Helper functions for kernel matrix tests
@@ -33,8 +33,10 @@ end
 
 """Gradient `Scenario` of `f` at `x` whose reference result comes from finite differences."""
 function gradient_scenario(f, x, contexts::DI.Context...; name=nothing)
-    res1 = DI.gradient(f, FD_BACKEND, x, contexts...)
-    return Scenario{:gradient,:out}(f, x, contexts...; res1, name)
+    # Mooncake only supports floating-point outputs, but e.g. `ZeroKernel` returns `Bool`s.
+    g = float ∘ f
+    res1 = DI.gradient(g, FD_BACKEND, x, contexts...)
+    return Scenario{:gradient,:out}(g, x, contexts...; res1, name)
 end
 
 """Test the gradients computed by `backends` against the references of `scenarios`."""
