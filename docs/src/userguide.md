@@ -113,13 +113,14 @@ from your inputs, and passes this on.
 ### Output Types
 
 In addition to plain `Matrix`-like output, KernelFunctions.jl supports specific output
-types:
+types. The desired type can be passed as the first argument of [`kernelmatrix`](@ref), e.g.
+`kernelmatrix(Matrix{Float32}, k, x)`. Some types have specialized support:
 - For a positive-definite matrix object of type `PDMat` from [`PDMats.jl`](https://github.com/JuliaStats/PDMats.jl), you can call the following:
 ```julia
 using PDMats
 k = SqExponentialKernel()
-K = kernelpdmat(k, RowVecs(X)) # PDMat
-K = kernelpdmat(k, X; obsdim=1) # PDMat
+K = kernelmatrix(PDMat, k, RowVecs(X)) # PDMat
+K = kernelmatrix(PDMat, k, X; obsdim=1) # PDMat
 ```
 It will create a matrix and in case of bad conditioning will add some diagonal noise until the matrix is considered positive-definite; it will then return a `PDMat` object. For this method to work in your code you need to include `using PDMats` first.
 - For a Kronecker matrix, we rely on [`Kronecker.jl`](https://github.com/MichielStock/Kronecker.jl). Here are two examples:
@@ -131,6 +132,7 @@ K = kernelkronmat(k, [x, y]) # Kronecker matrix
 K = kernelkronmat(k, x, 5) # Kronecker matrix
 ```
 Make sure that `k` is a kernel compatible with such constructions (with `iskroncompatible(k)`). Both methods will return a Kronecker matrix. For those methods to work in your code you need to include `using Kronecker` first.
+  For the multi-output kernels `IndependentMOKernel` and `IntrinsicCoregionMOKernel` with isotopic inputs `x`, you can obtain a lazy Kronecker product with `kernelmatrix(Kronecker.KroneckerProduct, k, x)`.
 - For a Nystrom approximation: `kernelmatrix(nystrom(k, X, ρ, obsdim=1))` where `ρ` is the fraction of data samples used in the approximation.
 
 ## Composite Kernels

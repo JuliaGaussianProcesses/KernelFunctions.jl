@@ -17,6 +17,8 @@ end
 
 @functor NormalizedKernel
 
+requires_equal_dims(k::NormalizedKernel) = requires_equal_dims(k.kernel)
+
 (κ::NormalizedKernel)(x, y) = κ.kernel(x, y) / sqrt(κ.kernel(x, x) * κ.kernel(y, y))
 
 function kernelmatrix(κ::NormalizedKernel, x::AbstractVector, y::AbstractVector)

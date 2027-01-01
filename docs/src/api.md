@@ -88,6 +88,11 @@ nystrom
 NystromFact
 ```
 
+The following trait controls whether the dimensions of the inputs are checked for a kernel.
+```@docs
+requires_equal_dims
+```
+
 ## Conditional Utilities
 To keep the dependencies of KernelFunctions lean, it uses [package extensions](https://pkgdocs.julialang.org/v1/creating-packages/#Conditional-loading-of-code-in-packages-(Extensions)) to
 conditionally load some code. In order to enable the following functions, load the required
@@ -97,12 +102,31 @@ packages with `using`.
 [*https://github.com/MichielStock/Kronecker.jl*](https://github.com/MichielStock/Kronecker.jl)
 ```@docs
 iskroncompatible
-kronecker_kernelmatrix
 kernelkronmat
+```
+
+```@meta
+CurrentModule = Main
+```
+
+```@docs
+kernelmatrix(::Type{<:Kronecker.KroneckerProduct}, k::Union{IndependentMOKernel,IntrinsicCoregionMOKernel}, x::MOI, y::MOI) where {MOI<:KernelFunctions.IsotopicMOInputsUnion}
+```
+
+```@meta
+CurrentModule = KernelFunctions
 ```
 
 ### PDMats.jl
 [*https://github.com/JuliaStats/PDMats.jl*](https://github.com/JuliaStats/PDMats.jl)
+```@meta
+CurrentModule = Main
+```
+
 ```@docs
-kernelpdmat
+kernelmatrix(::Type{<:PDMat}, ::Kernel, ::AbstractVector)
+```
+
+```@meta
+CurrentModule = KernelFunctions
 ```
