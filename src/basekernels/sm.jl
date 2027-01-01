@@ -52,7 +52,8 @@ function spectral_mixture_kernel(
         b = TransformedKernel(CosineKernel(), LinearTransform(ω'))
         return α * a * b
     end
-    return sum(kernels)
+    # Not `sum(kernels)`: the rules of Zygote for `sum` assume numbers
+    return KernelSum(kernels)
 end
 
 function spectral_mixture_kernel(

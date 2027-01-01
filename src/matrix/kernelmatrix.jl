@@ -143,7 +143,7 @@ end
 
 function kernelmatrix(κ::Kernel, x::AbstractVector, y::AbstractVector)
     validate_inputs(κ, x, y)
-    return κ.(x, permutedims(y))
+    return κ.(_elements(x), permutedims(_elements(y)))
 end
 
 function kernelmatrix(::Type{T}, κ::Kernel, x::AbstractVector, y::AbstractVector) where {T}
@@ -161,9 +161,11 @@ function kernelmatrix_diag!(
     return map!(κ, K, x, y)
 end
 
-kernelmatrix_diag(κ::Kernel, x::AbstractVector) = map(x -> κ(x, x), x)
+kernelmatrix_diag(κ::Kernel, x::AbstractVector) = map(x -> κ(x, x), _elements(x))
 
-kernelmatrix_diag(κ::Kernel, x::AbstractVector, y::AbstractVector) = map(κ, x, y)
+function kernelmatrix_diag(κ::Kernel, x::AbstractVector, y::AbstractVector)
+    return map(κ, _elements(x), _elements(y))
+end
 
 #
 # SimpleKernel optimisations.

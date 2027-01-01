@@ -27,6 +27,22 @@
     else
         @test_broken false  # Zygote not supported on Julia >= 1.12
     end
+    @testset "rrules for $V" for (V, dims) in ((ColVecs, 2), (RowVecs, 1))
+        X = rand(rng, 2, 3)
+        Ȳ = rand(rng, 2, 3)
+        _, pullback = ChainRulesCore.rrule(V, X)
+
+        @test pullback(Tangent{V}(; X=Ȳ)) == (NoTangent(), Ȳ)
+        @test pullback(ZeroTangent()) == (NoTangent(), ZeroTangent())
+
+        # Cotangents of the individual vectors
+        ȳ = Any[collect(c) for c in eachslice(Ȳ; dims)]
+        @test pullback(ȳ) == (NoTangent(), Ȳ)
+        @test pullback(@thunk(ȳ)) == (NoTangent(), Ȳ)
+        ȳ[1] = ZeroTangent()
+        selectdim(Ȳ, dims, 1) .= 0
+        @test pullback(ȳ) == (NoTangent(), Ȳ)
+    end
     @testset "rrules for Sinus(r=$r)" for r in (rand(3),)
         dist = KernelFunctions.Sinus(r)
         @testset "$type" for type in (Vector, SVector{3})

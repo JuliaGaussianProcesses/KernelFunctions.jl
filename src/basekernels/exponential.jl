@@ -140,7 +140,7 @@ end
 
 @functor GammaExponentialKernel
 
-kappa(κ::GammaExponentialKernel, d::Real) = exp(-d^only(κ.γ))
+kappa(κ::GammaExponentialKernel, d::Real) = exp(-_pow_dist(d, only(κ.γ)))
 
 metric(k::GammaExponentialKernel) = k.metric
 

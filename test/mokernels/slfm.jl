@@ -45,21 +45,17 @@
         "\tSquared Exponential Kernel (metric = Euclidean(0.0))"
     )
 
-    # AD test
-    function test_slfm(A::AbstractMatrix, x1IO, x2IO)
-        k = LatentFactorMOKernel(
-            [Matern32Kernel(), SqExponentialKernel(), FBMKernel()],
-            IndependentMOKernel(GaussianKernel()),
-            A,
-        )
-        return k((x1IO, 1), (x2IO, 1))
-    end
-
     k = LatentFactorMOKernel(
         [SqExponentialKernel(), SqExponentialKernel(), SqExponentialKernel()],
         IndependentMOKernel(GaussianKernel()),
         rand(rng, out_dim, 3),
     )
 
-    test_ADs(k)
+    test_ADs(k, rand(rng, 4)) do A
+        return LatentFactorMOKernel(
+            [SEKernel(), Matern32Kernel()],
+            IndependentMOKernel(GaussianKernel()),
+            reshape(A, 2, 2),
+        )
+    end
 end

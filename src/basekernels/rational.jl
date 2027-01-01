@@ -185,7 +185,7 @@ end
 
 @functor GammaRationalKernel
 
-__grk_kappa(α::Real, γ::Real, d::Real) = (one(d) + d^γ / α)^(-α)
+__grk_kappa(α::Real, γ::Real, d::Real) = (one(d) + _pow_dist(d, γ) / α)^(-α)
 
 kappa(κ::GammaRationalKernel, d::Real) = __grk_kappa(only(κ.α), only(κ.γ), d)
 

@@ -10,6 +10,7 @@
         @test MaternKernel(; nu = ν).ν == [ν]
         @test kappa(k, x) ≈ matern(x, ν)
         @test kappa(k, 0.0) == 1.0
+        @test kappa(MaternKernel(; ν = 1), 0.0) == 1.0
         @test metric(MaternKernel()) == Euclidean()
         @test metric(MaternKernel(; ν = 2.0)) == Euclidean()
         @test repr(k) == "Matern Kernel (ν = $(ν), metric = Euclidean(0.0))"
@@ -38,6 +39,7 @@
         # Standardised tests.
         TestUtils.test_interface(k, Float64)
         test_ADs(Matern32Kernel)
+        test_ADs(Matern32Kernel; scalar_inputs=true)
     end
     @testset "Matern52Kernel" begin
         k = Matern52Kernel()

@@ -23,12 +23,15 @@ struct IntrinsicCoregionMOKernel{K<:Kernel,T<:AbstractMatrix} <: MOKernel
         @check_args(
             IntrinsicCoregionMOKernel,
             B,
-            eigmin(B) >= 0,
+            _is_possemidef(B),
             "B has to be positive semi-definite"
         )
         return new{K,T}(kernel, B)
     end
 end
+
+# Separate function that only uses primal values, to avoid differentiating `eigmin`
+_is_possemidef(B::AbstractMatrix) = eigmin(_primal.(B)) >= 0
 
 function IntrinsicCoregionMOKernel(; kernel::Kernel, B::AbstractMatrix)
     return IntrinsicCoregionMOKernel{typeof(kernel),typeof(B)}(kernel, B)

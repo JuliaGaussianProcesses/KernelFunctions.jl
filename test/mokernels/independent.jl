@@ -29,4 +29,6 @@
     @test string(k) ==
         "Independent Multi-Output Kernel\n" *
           "\tSquared Exponential Kernel (metric = Euclidean(0.0))"
+
+    test_ADs(p -> IndependentMOKernel(exp(only(p)) * GaussianKernel()), k, [0.1])
 end

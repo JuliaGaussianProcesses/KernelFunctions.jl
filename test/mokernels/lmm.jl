@@ -61,5 +61,7 @@
         "\tSquared Exponential Kernel (metric = Euclidean(0.0))"
     )
 
-    test_ADs(k)
+    test_ADs(k, vec(H[1:2, 1:2])) do H
+        return LinearMixingModelKernel([SEKernel(), Matern32Kernel()], reshape(H, 2, 2))
+    end
 end

@@ -32,7 +32,7 @@ function (k::TransformedKernel{<:SimpleKernel,<:ScaleTransform})(
 end
 
 function _scale(t::ScaleTransform, metric::Euclidean, x, y)
-    return only(t.s) * evaluate(metric, x, y)
+    return only(t.s) * _evaluate(metric, x, y)
 end
 function _scale(t::ScaleTransform, metric::Union{SqEuclidean,DotProduct}, x, y)
     return only(t.s)^2 * evaluate(metric, x, y)

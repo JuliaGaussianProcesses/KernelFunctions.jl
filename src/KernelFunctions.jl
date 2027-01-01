@@ -61,15 +61,13 @@ using LogExpFunctions: softplus
 using StatsBase
 using TensorCore
 
-# Hack to work around Zygote type inference problems.
-const Distances_pairwise = Distances.pairwise
-
 using Statistics: median!
 
 abstract type Kernel end
 abstract type SimpleKernel <: Kernel end
 
 include("utils.jl")
+include("distances/euclidean.jl")
 include("distances/pairwise.jl")
 include("distances/dotproduct.jl")
 include("distances/delta.jl")

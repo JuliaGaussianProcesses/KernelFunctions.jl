@@ -32,6 +32,7 @@ using DifferentiationInterface: DifferentiationInterface as DI
 using DifferentiationInterfaceTest: Scenario
 
 using KernelFunctions: SimpleKernel, metric, kappa, ColVecs, RowVecs, TestUtils
+using KernelFunctions: MOInputIsotopicByFeatures, MOInputIsotopicByOutputs
 
 using KernelFunctions.TestUtils: test_interface, test_type_stability
 
@@ -176,6 +177,7 @@ include("test_utils.jl")
         end
 
         @testset "distances" begin
+            include("distances/euclidean.jl")
             include("distances/pairwise.jl")
             include("distances/dotproduct.jl")
             include("distances/delta.jl")

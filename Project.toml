@@ -19,6 +19,7 @@ TensorCore = "62fd8b95-f654-4bbd-a8a5-9c27f68ccd50"
 
 [weakdeps]
 ChainRulesCore = "d360d2e6-b24c-11e9-a2a3-2a2ae2dbcce4"
+ForwardDiff = "f6369f11-7733-5829-9624-2563aa707210"
 Kronecker = "2c470bb0-bcc8-11e8-3dad-c9649493f05e"
 PDMats = "90014a1f-27ba-587c-ab20-58faa44d9150"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
@@ -26,6 +27,7 @@ ZygoteRules = "700de1a5-db45-46bc-99cf-38207098b444"
 
 [extensions]
 KernelFunctionsChainRulesCoreExt = "ChainRulesCore"
+KernelFunctionsForwardDiffExt = "ForwardDiff"
 KernelFunctionsKroneckerExt = "Kronecker"
 KernelFunctionsPDMatsExt = "PDMats"
 KernelFunctionsTestExt = "Test"
@@ -37,6 +39,7 @@ Compat = "3.7, 4"
 CompositionsBase = "0.1"
 Distances = "0.10.9"
 FillArrays = "0.10, 0.11, 0.12, 0.13, 1"
+ForwardDiff = "0.10, 1"
 Functors = "0.1, 0.2, 0.3, 0.4, 0.5"
 IrrationalConstants = "0.1, 0.2"
 Kronecker = "0.4, 0.5"

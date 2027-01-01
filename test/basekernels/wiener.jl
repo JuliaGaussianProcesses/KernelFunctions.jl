@@ -43,7 +43,9 @@
     TestUtils.test_interface(k1, x0, x1, x2)
     TestUtils.test_interface(k2, x0, x1, x2)
     TestUtils.test_interface(k3, x0, x1, x2)
-    # test_ADs(()->WienerKernel(i=1))
-    # No tests passing
-    @test_broken false
+    # `min(norm(x), norm(y))` is not differentiable at `x == y`
+    @testset "AD (i = $i)" for i in (0, 3)
+        test_ADs(() -> WienerKernel(; i); coinciding=false)
+    end
+    test_ADs(() -> WienerKernel(; i=1); scalar_inputs=true)
 end

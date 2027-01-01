@@ -76,6 +76,14 @@ function Base.getindex(inp::MOInputIsotopicByFeatures, ind::Integer)
     return feature, output_index
 end
 
+function _elements(inp::MOInputIsotopicByOutputs)
+    return vec([(x, p) for x in _elements(inp.x), p in 1:Int(inp.out_dim)])
+end
+
+function _elements(inp::MOInputIsotopicByFeatures)
+    return vec([(x, p) for p in 1:Int(inp.out_dim), x in _elements(inp.x)])
+end
+
 Base.size(inp::IsotopicMOInputsUnion) = (inp.out_dim * length(inp.x),)
 
 function Base.vcat(x::MOInputIsotopicByFeatures, y::MOInputIsotopicByFeatures)

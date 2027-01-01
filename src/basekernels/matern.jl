@@ -41,8 +41,10 @@ MaternKernel(; nu::Real = 1.5, ν::Real = nu, metric = Euclidean()) = MaternKern
 @inline kappa(k::MaternKernel, d::Real) = _matern(only(k.ν), d)
 
 function _matern(ν::Real, d::Real)
-    if iszero(d)
-        c = -ν / (ν - 1)
+    if iszero(_primal(d))
+        # Taylor expansion, for correct first and second derivatives. The latter only exists
+        # for `ν > 1`.
+        c = ν > 1 ? -ν / (ν - 1) : zero(float(ν))
         return one(d) + c * d^2 / 2
     else
         y = sqrt(2ν) * d
@@ -52,6 +54,32 @@ function _matern(ν::Real, d::Real)
 end
 
 metric(k::MaternKernel) = k.metric
+
+# There is no derivative of `besselk` with respect to its order. Enzyme only detects that `ν`
+# is constant if it is extracted before broadcasting, and Zygote would differentiate with
+# respect to `ν` if it was an argument of the broadcasted function.
+struct _MaternKappa{Tν<:Real}
+    ν::Tν
+end
+
+(κ::_MaternKappa)(d::Real) = _matern(κ.ν, d)
+
+function kernelmatrix(k::MaternKernel, x::AbstractVector, y::AbstractVector)
+    validate_inputs(k, x, y)
+    return _MaternKappa(only(k.ν)).(pairwise(metric(k), x, y))
+end
+
+function kernelmatrix(k::MaternKernel, x::AbstractVector)
+    return _MaternKappa(only(k.ν)).(pairwise(metric(k), x))
+end
+
+function kernelmatrix_diag(k::MaternKernel, x::AbstractVector, y::AbstractVector)
+    return _MaternKappa(only(k.ν)).(colwise(metric(k), x, y))
+end
+
+function kernelmatrix_diag(k::MaternKernel, x::AbstractVector)
+    return _MaternKappa(only(k.ν)).(colwise(metric(k), x))
+end
 
 function Base.show(io::IO, κ::MaternKernel)
     return print(io, "Matern Kernel (ν = ", only(κ.ν), ", metric = ", κ.metric, ")")
