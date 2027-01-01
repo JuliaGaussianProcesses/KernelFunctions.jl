@@ -42,7 +42,7 @@ function kernelmatrix(k::LatentFactorMOKernel, x::MOInput, y::MOInput)
     W = [col * col' for col in eachcol(k.A)]
 
     # Latent kernel matrix ((N x N) x length(k.g))
-    H = [gi.(x.x, permutedims(y.x)) for gi in k.g]
+    H = [kernelmatrix(gi, x.x, y.x) for gi in k.g]
 
     # Weighted latent kernel matrix ((N*out_dim) x (N*out_dim))
     W_H = sum(kron(Wi, Hi) for (Wi, Hi) in zip(W, H))

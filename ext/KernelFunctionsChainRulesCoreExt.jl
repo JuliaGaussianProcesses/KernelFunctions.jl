@@ -1,11 +1,22 @@
 module KernelFunctionsChainRulesCoreExt
 
 using ChainRulesCore:
-    ChainRulesCore, Tangent, ZeroTangent, NoTangent, @thunk, ProjectTo, unthunk
+    ChainRulesCore,
+    AbstractThunk,
+    AbstractZero,
+    NoTangent,
+    ProjectTo,
+    Tangent,
+    ZeroTangent,
+    @non_differentiable,
+    @thunk,
+    unthunk
 using Distances: Distances, Euclidean, SqEuclidean
 using IrrationalConstants: twoπ
 using KernelFunctions: KernelFunctions, Delta, DotProduct, Sinus, ColVecs, RowVecs
 using LinearAlgebra: dot
+
+@non_differentiable KernelFunctions._is_possemidef(::Any)
 
 ## Forward Rules
 
@@ -229,31 +240,29 @@ end
 
 ## Reverse Rules for matrix wrappers
 
+# Methods that act on the individual vectors of a collection, such as the generic
+# `kernelmatrix`, yield a vector of cotangents of these vectors instead of a `Tangent`.
+function _collect_cotangents(X::AbstractMatrix, Δ::AbstractVector; dims)
+    X̄ = collect(float(zero(X)))
+    for (x̄, δ) in zip(eachslice(X̄; dims), Δ)
+        δ isa AbstractZero || (x̄ .+= unthunk(δ))
+    end
+    return ProjectTo(X)(X̄)
+end
+
 function ChainRulesCore.rrule(::Type{<:ColVecs}, X::AbstractMatrix)
     ColVecs_pullback(Δ::Tangent) = (NoTangent(), Δ.X)
-    function ColVecs_pullback(::AbstractVector{<:AbstractVector{<:Real}})
-        return error(
-            "Pullback on AbstractVector{<:AbstractVector}.\n" *
-            "This might happen if you try to use gradients on the generic `kernelmatrix` or `kernelmatrix_diag`,\n" *
-            "or because some external computation has acted on `ColVecs` to produce a vector of vectors." *
-            "In the former case, to solve this issue overload `kernelmatrix(_diag)` for your kernel for `ColVecs`." *
-            "In the latter case, one needs to track down the `rrule` whose pullback returns a `Vector{Vector{T}}`," *
-            " rather than a `Tangent`, as the cotangent / gradient for `ColVecs` input, and circumvent it."
-        )
-    end
+    ColVecs_pullback(Δ::AbstractVector) = (NoTangent(), _collect_cotangents(X, Δ; dims=2))
+    ColVecs_pullback(Δ::AbstractThunk) = ColVecs_pullback(unthunk(Δ))
+    ColVecs_pullback(Δ::AbstractZero) = (NoTangent(), Δ)
     return ColVecs(X), ColVecs_pullback
 end
 
 function ChainRulesCore.rrule(::Type{<:RowVecs}, X::AbstractMatrix)
     RowVecs_pullback(Δ::Tangent) = (NoTangent(), Δ.X)
-    function RowVecs_pullback(::AbstractVector{<:AbstractVector{<:Real}})
-        return error(
-            "Pullback on AbstractVector{<:AbstractVector}.\n" *
-            "This might happen if you try to use gradients on the generic `kernelmatrix` or `kernelmatrix_diag`,\n" *
-            "or because some external computation has acted on `RowVecs` to produce a vector of vectors." *
-            "If it is the former, to solve this issue overload `kernelmatrix(_diag)` for your kernel for `RowVecs`",
-        )
-    end
+    RowVecs_pullback(Δ::AbstractVector) = (NoTangent(), _collect_cotangents(X, Δ; dims=1))
+    RowVecs_pullback(Δ::AbstractThunk) = RowVecs_pullback(unthunk(Δ))
+    RowVecs_pullback(Δ::AbstractZero) = (NoTangent(), Δ)
     return RowVecs(X), RowVecs_pullback
 end
 

@@ -13,7 +13,10 @@
 
     test_interface(k; rtol=1e-5)
     @test repr(k) == "Fractional Brownian Motion Kernel (h = $(h))"
-    test_ADs(FBMKernel)
+    # Not differentiable at coinciding inputs for `h < 0.5`
+    test_ADs(h -> FBMKernel(; h=only(h)), [h]; coinciding=false)
+    test_ADs(() -> FBMKernel(; h=0.7))
+    test_ADs(FBMKernel; scalar_inputs=true)
 
     @testset "scalar inputs" begin
         x, y = rand(rng, 2)
@@ -22,7 +25,7 @@
     end
 
     @testset "zero distance" begin
-        pow = KernelFunctions._pow_sqdist
+        pow = KernelFunctions._pow_dist
         for h in (0.0, 0.3, 1.0), d in (0.0, nextfloat(0.0), 0.7)
             @test pow(d, h) === d^h
         end

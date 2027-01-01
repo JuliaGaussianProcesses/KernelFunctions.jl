@@ -32,4 +32,5 @@
     TestUtils.test_interface(k, ColVecs{Float64}; dim_in=2)
     TestUtils.test_interface(k, RowVecs{Float64}; dim_in=2)
     test_ADs(() -> PiecewisePolynomialKernel{degree}(; dim=D))
+    test_ADs(() -> PiecewisePolynomialKernel(; dim=D)) # default degree 0
 end

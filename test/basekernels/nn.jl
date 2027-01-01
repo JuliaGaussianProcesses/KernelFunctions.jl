@@ -8,4 +8,5 @@
     # Standardised tests.
     TestUtils.test_interface(k, Float64)
     test_ADs(NeuralNetworkKernel)
+    test_ADs(NeuralNetworkKernel; scalar_inputs=true)
 end

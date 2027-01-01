@@ -53,31 +53,34 @@ function WienerKernel(; i::Integer=0)
 end
 
 function (::WienerKernel{0})(x, y)
-    X = sqrt(sum(abs2, x))
-    Y = sqrt(sum(abs2, y))
+    X = _norm(x)
+    Y = _norm(y)
     return min(X, Y)
 end
 
 function (::WienerKernel{1})(x, y)
-    X = sqrt(sum(abs2, x))
-    Y = sqrt(sum(abs2, y))
+    X = _norm(x)
+    Y = _norm(y)
     minXY = min(X, Y)
-    return 1 / 3 * minXY^3 + 1 / 2 * minXY^2 * euclidean(x, y)
+    return 1 / 3 * minXY^3 + 1 / 2 * minXY^2 * _euclidean(x, y)
 end
 
 function (::WienerKernel{2})(x, y)
-    X = sqrt(sum(abs2, x))
-    Y = sqrt(sum(abs2, y))
+    X = _norm(x)
+    Y = _norm(y)
     minXY = min(X, Y)
-    return 1 / 20 * minXY^5 + 1 / 12 * minXY^3 * euclidean(x, y) * (X + Y - 1 / 2 * minXY)
+    return 1 / 20 * minXY^5 + 1 / 12 * minXY^3 * _euclidean(x, y) * (X + Y - 1 / 2 * minXY)
 end
 
 function (::WienerKernel{3})(x, y)
-    X = sqrt(sum(abs2, x))
-    Y = sqrt(sum(abs2, y))
+    X = _norm(x)
+    Y = _norm(y)
     minXY = min(X, Y)
     return 1 / 252 * minXY^7 +
-           1 / 720 * minXY^4 * euclidean(x, y) * (5 * max(X, Y)^2 + 2 * X * Y + 3 * minXY^2)
+           1 / 720 *
+           minXY^4 *
+           _euclidean(x, y) *
+           (5 * max(X, Y)^2 + 2 * X * Y + 3 * minXY^2)
 end
 
 function Base.show(io::IO, ::WienerKernel{I}) where {I}

@@ -56,7 +56,31 @@
         @inferred spectral_mixture_kernel(αs, γs, ωs)
     end
 
-    # test_ADs(x->spectral_mixture_kernel(exp.(x[1:3]), reshape(x[4:18], 5, 3), reshape(x[19:end], 5, 3)), vcat(log.(αs₁), γs[:], ωs[:]), dims = [5,5])
-    # No tests passing (BaseKernel)
-    @test_broken false
+    @testset "AD" begin
+        αs, γs, ωs = αs₂[1:3, 1:2], γs[1:3, 1:2], ωs[1:3, 1:2]
+        test_ADs(vcat(log.(αs[1, :]), vec(γs), vec(ωs))) do x
+            return spectral_mixture_kernel(
+                exp.(x[1:2]), reshape(x[3:8], 3, 2), reshape(x[9:14], 3, 2)
+            )
+        end
+
+        # Only few tests, since compilation takes long and the components are tested above
+        X = rand(3, 2)
+        product_kernel(x) = spectral_mixture_product_kernel(
+            exp.(reshape(x[1:6], 3, 2)), reshape(x[7:12], 3, 2), reshape(x[13:18], 3, 2)
+        )
+        params = vcat(log.(vec(αs)), vec(γs), vec(ωs))
+        k = product_kernel(params)
+        scenarios = [
+            gradient_scenario(
+                x -> testfunction(k, x, 2), X; name="kernelmatrix(k, X; obsdim=2)"
+            ),
+            gradient_scenario(
+                p -> testfunction(product_kernel(p), X, 2),
+                params;
+                name="kernelmatrix(k, X; obsdim=2) w.r.t. params",
+            ),
+        ]
+        test_gradients(scenarios, "KernelTensorProduct")
+    end
 end

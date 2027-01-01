@@ -10,7 +10,6 @@ using KernelFunctions: NeuralKernelNetwork, LinearLayer, product, Primitive
     X1 = ColVecs(randn(rng, D, N))
     X2 = ColVecs(randn(rng, D, N′))
 
-    # Most of the NeuralKernelNetwork tests are currently broken.
     @testset "general test" begin
 
         # Specify primitives.
@@ -23,6 +22,12 @@ using KernelFunctions: NeuralKernelNetwork, LinearLayer, product, Primitive
 
         # Apply standard test suite.
         TestUtils.test_interface(nkn, Float64)
+        test_ADs(randn(rng, 4)) do w
+            return NeuralKernelNetwork(
+                Primitive(SEKernel(), Matern32Kernel()),
+                product ∘ LinearLayer(reshape(w, 2, 2)),
+            )
+        end
     end
     @testset "kernel composition test" begin
         rng = MersenneTwister(123456)

@@ -129,15 +129,71 @@ function test_gradients(scenarios, kernel; backends=DEFAULT_BACKENDS)
     return nothing
 end
 
-"""Test the gradients of the kernel `kernelfunction(args)` w.r.t. its inputs and `args`."""
-function test_ADs(kernelfunction, args=nothing; backends=DEFAULT_BACKENDS, dims=[3, 3])
+"""
+Test the gradients of the kernel `kernelfunction(args)` w.r.t. its inputs and `args`.
+
+The inputs are `dims[1]`-dimensional vectors, or real numbers if `scalar_inputs=true`. Set
+`coinciding=false` to skip gradients at two equal inputs, for kernels where these depend on
+the direction.
+"""
+function test_ADs(
+    kernelfunction,
+    args=nothing;
+    backends=DEFAULT_BACKENDS,
+    dims=[3, 3],
+    scalar_inputs=false,
+    coinciding=true,
+)
     k = args === nothing ? kernelfunction() : kernelfunction(args)
-    scenarios = _kernel_scenarios(kernelfunction, args, dims, MersenneTwister(42))
+    rng = MersenneTwister(42)
+    scenarios = if scalar_inputs
+        _scalar_input_scenarios(kernelfunction, args, rng)
+    else
+        _kernel_scenarios(kernelfunction, args, dims, rng; coinciding)
+    end
     check_ad_tested(ad_name(k))
     return test_gradients(scenarios, ad_name(k); backends)
 end
 
-function _kernel_scenarios(kernelfunction, args, dims, rng)
+function _scalar_input_scenarios(kernelfunction, args, rng)
+    k = args === nothing ? kernelfunction() : kernelfunction(args)
+    x = rand(rng, 4)
+    y = rand(rng, 4)
+    scenarios = Scenario[
+        gradient_scenario(x -> k(only(x), y[1]), x[1:1]; name="k(x, y) w.r.t. scalar x"),
+        gradient_scenario(
+            x -> sum(kernelmatrix(k, x)), copy(x); name="kernelmatrix(k, x) w.r.t. scalars"
+        ),
+        gradient_scenario(
+            x -> sum(kernelmatrix(k, x, y)),
+            copy(x);
+            name="kernelmatrix(k, x, y) w.r.t. scalars x",
+        ),
+        gradient_scenario(
+            x -> sum(kernelmatrix_diag(k, x)),
+            copy(x);
+            name="kernelmatrix_diag(k, x) w.r.t. scalars",
+        ),
+        gradient_scenario(
+            x -> sum(kernelmatrix_diag(k, x, y)),
+            copy(x);
+            name="kernelmatrix_diag(k, x, y) w.r.t. scalars x",
+        ),
+    ]
+    if args !== nothing
+        push!(
+            scenarios,
+            gradient_scenario(
+                p -> sum(kernelmatrix(kernelfunction(p), x, y)),
+                copy(args);
+                name="kernelmatrix(k, x, y) of scalars w.r.t. params",
+            ),
+        )
+    end
+    return scenarios
+end
+
+function _kernel_scenarios(kernelfunction, args, dims, rng; coinciding=true)
     k = args === nothing ? kernelfunction() : kernelfunction(args)
     scenarios = Scenario[]
 
@@ -159,9 +215,24 @@ function _kernel_scenarios(kernelfunction, args, dims, rng)
             ),
         )
     end
+    if coinciding
+        push!(scenarios, gradient_scenario(y -> k(x, y), copy(x); name="k(x, y) at y = x"))
+    end
 
     A = rand(rng, dims...)
     B = rand(rng, dims...)
+    if coinciding
+        # Without rounding errors, such that the distance is exactly zero
+        A_round = round.(8 .* A) ./ 8
+        push!(
+            scenarios,
+            gradient_scenario(
+                b -> testfunction(k, A_round, b, 2),
+                hcat(A_round[:, 1], B[:, 2:end]);
+                name="kernelmatrix(k, A, B; obsdim=2) at B[:, 1] = A[:, 1]",
+            ),
+        )
+    end
     for (fname, testfn) in
         (("kernelmatrix", testfunction), ("kernelmatrix_diag", testdiagfunction)),
         dim in 1:2
@@ -202,9 +273,55 @@ end
 
 """Test the gradients of the multi-output kernel `k` w.r.t. its continuous inputs."""
 function test_ADs(k::MOKernel; backends=DEFAULT_BACKENDS, dims=(in=3, out=2, obs=3))
-    rng = MersenneTwister(42)
     check_ad_tested(ad_name(k))
-    return test_gradients(_mokernel_scenarios(k, dims, rng), ad_name(k); backends)
+    return test_gradients(
+        _mokernel_scenarios(k, dims, MersenneTwister(42)), ad_name(k); backends
+    )
+end
+
+"""
+Test the gradients of the multi-output kernel `k` w.r.t. its continuous inputs, and of
+`kernelfunction(args)` w.r.t. `args` and isotopic multi-output inputs.
+"""
+function test_ADs(
+    kernelfunction, k::MOKernel, args; backends=DEFAULT_BACKENDS, dims=(in=3, out=2, obs=3)
+)
+    test_ADs(k; backends, dims)
+    scenarios = _isotopic_scenarios(kernelfunction, args, dims, MersenneTwister(42))
+    return test_gradients(scenarios, ad_name(k); backends)
+end
+
+function _isotopic_scenarios(kernelfunction, args, dims, rng)
+    k = kernelfunction(args)
+    A = rand(rng, dims.in, dims.obs)
+    B = rand(rng, dims.in, dims.obs)
+    scenarios = Scenario[]
+    # `inputs` are functions instead of types since `kernelmatrix` with abstractly inferred
+    # multi-output inputs can crash Julia 1.13
+    for (name, inputs) in (
+        "MOInputIsotopicByFeatures" => X -> MOInputIsotopicByFeatures(ColVecs(X), dims.out),
+        "MOInputIsotopicByOutputs" => X -> MOInputIsotopicByOutputs(ColVecs(X), dims.out),
+    )
+        push!(
+            scenarios,
+            gradient_scenario(
+                a -> testfunction(k, inputs(a), inputs(B)),
+                copy(A);
+                name="kernelmatrix(k, A, B) with $name w.r.t. A",
+            ),
+            gradient_scenario(
+                p -> testfunction(kernelfunction(p), inputs(A), inputs(B)),
+                copy(args);
+                name="kernelmatrix(k(params), A, B) with $name",
+            ),
+            gradient_scenario(
+                p -> testdiagfunction(kernelfunction(p), inputs(A)),
+                copy(args);
+                name="kernelmatrix_diag(k(params), A) with $name",
+            ),
+        )
+    end
+    return scenarios
 end
 
 # Pair the columns of `X` with the output indices of the multi-output inputs `inputs`.

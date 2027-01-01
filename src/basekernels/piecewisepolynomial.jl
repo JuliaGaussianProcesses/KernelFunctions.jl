@@ -59,6 +59,8 @@ function piecewise_polynomial_coefficients(::Val{D}, ::Int) where {D}
 end
 
 kappa(κ::PiecewisePolynomialKernel, r) = max(1 - r, 0)^κ.alpha * evalpoly(r, κ.coeffs)
+# Equivalent, but ChainRules cannot differentiate `evalpoly` with a single coefficient.
+kappa(κ::PiecewisePolynomialKernel{0}, r) = max(1 - r, 0)^κ.alpha
 
 metric(k::PiecewisePolynomialKernel) = k.metric
 

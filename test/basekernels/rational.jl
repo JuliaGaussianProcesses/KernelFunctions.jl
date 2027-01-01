@@ -53,7 +53,7 @@
 
         # Standardised tests.
         TestUtils.test_interface(k, Float64)
-        # test_ADs(x -> RationalQuadraticKernel(; alpha=exp(x[1])), [α])
+        test_ADs(x -> RationalQuadraticKernel(; alpha=exp(x[1])), [α])
 
         # Check correctness with non-Euclidean metrics.
         TestUtils.test_interface(

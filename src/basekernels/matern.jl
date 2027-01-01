@@ -41,8 +41,10 @@ MaternKernel(; nu::Real = 1.5, ν::Real = nu, metric = Euclidean()) = MaternKern
 @inline kappa(k::MaternKernel, d::Real) = _matern(k.ν, d)
 
 function _matern(ν::Real, d::Real)
-    if iszero(d)
-        c = -ν / (ν - 1)
+    if iszero(_primal(d))
+        # Taylor expansion, for correct first and second derivatives. The latter only exists
+        # for `ν > 1`.
+        c = ν > 1 ? -ν / (ν - 1) : zero(float(ν))
         return one(d) + c * d^2 / 2
     else
         y = sqrt(2ν) * d
@@ -52,6 +54,26 @@ function _matern(ν::Real, d::Real)
 end
 
 metric(k::MaternKernel) = k.metric
+
+# Broadcast instead of `map`, which is used for other kernels: on Julia < 1.13 Enzyme does not
+# detect in `map` that `ν` is constant, and there is no derivative of `besselk` with respect to
+# its order.
+function kernelmatrix(k::MaternKernel, x::AbstractVector, y::AbstractVector)
+    validate_inputs(k, x, y)
+    return Base.Fix1(kappa, k).(pairwise(metric(k), x, y))
+end
+
+function kernelmatrix(k::MaternKernel, x::AbstractVector)
+    return Base.Fix1(kappa, k).(pairwise(metric(k), x))
+end
+
+function kernelmatrix_diag(k::MaternKernel, x::AbstractVector, y::AbstractVector)
+    return Base.Fix1(kappa, k).(colwise(metric(k), x, y))
+end
+
+function kernelmatrix_diag(k::MaternKernel, x::AbstractVector)
+    return Base.Fix1(kappa, k).(colwise(metric(k), x))
+end
 
 function Base.show(io::IO, κ::MaternKernel)
     return print(io, "Matern Kernel (ν = ", κ.ν, ", metric = ", κ.metric, ")")

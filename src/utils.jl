@@ -99,13 +99,13 @@ dim(x::ColVecs) = size(x.X, 1)
 
 _to_colvecs(x::AbstractVector{<:Real}) = ColVecs(reshape(x, 1, :))
 
-pairwise(d::PreMetric, x::ColVecs) = Distances_pairwise(d, x.X; dims=2)
-pairwise(d::PreMetric, x::ColVecs, y::ColVecs) = Distances_pairwise(d, x.X, y.X; dims=2)
+pairwise(d::PreMetric, x::ColVecs) = _distances_pairwise(d, x.X; dims=2)
+pairwise(d::PreMetric, x::ColVecs, y::ColVecs) = _distances_pairwise(d, x.X, y.X; dims=2)
 function pairwise(d::PreMetric, x::AbstractVector{<:AbstractVector{<:Real}}, y::ColVecs)
-    return Distances_pairwise(d, reduce(hcat, x), y.X; dims=2)
+    return _distances_pairwise(d, reduce(hcat, x), y.X; dims=2)
 end
 function pairwise(d::PreMetric, x::ColVecs, y::AbstractVector{<:AbstractVector{<:Real}})
-    return Distances_pairwise(d, x.X, reduce(hcat, y); dims=2)
+    return _distances_pairwise(d, x.X, reduce(hcat, y); dims=2)
 end
 function pairwise!(d::PreMetric, out::AbstractMatrix, x::ColVecs)
     return Distances.pairwise!(d, out, x.X; dims=2)
@@ -170,13 +170,13 @@ Base.zero(x::RowVecs) = RowVecs(zero(x.X))
 
 dim(x::RowVecs) = size(x.X, 2)
 
-pairwise(d::PreMetric, x::RowVecs) = Distances_pairwise(d, x.X; dims=1)
-pairwise(d::PreMetric, x::RowVecs, y::RowVecs) = Distances_pairwise(d, x.X, y.X; dims=1)
+pairwise(d::PreMetric, x::RowVecs) = _distances_pairwise(d, x.X; dims=1)
+pairwise(d::PreMetric, x::RowVecs, y::RowVecs) = _distances_pairwise(d, x.X, y.X; dims=1)
 function pairwise(d::PreMetric, x::AbstractVector{<:AbstractVector{<:Real}}, y::RowVecs)
-    return Distances_pairwise(d, permutedims(reduce(hcat, x)), y.X; dims=1)
+    return _distances_pairwise(d, permutedims(reduce(hcat, x)), y.X; dims=1)
 end
 function pairwise(d::PreMetric, x::RowVecs, y::AbstractVector{<:AbstractVector{<:Real}})
-    return Distances_pairwise(d, x.X, permutedims(reduce(hcat, y)); dims=1)
+    return _distances_pairwise(d, x.X, permutedims(reduce(hcat, y)); dims=1)
 end
 function pairwise!(d::PreMetric, out::AbstractMatrix, x::RowVecs)
     return Distances.pairwise!(d, out, x.X; dims=1)
@@ -188,6 +188,14 @@ end
 # Resolve ambiguity error for ColVecs vs RowVecs. #346
 pairwise(d::PreMetric, x::ColVecs, y::RowVecs) = pairwise(d, x, ColVecs(permutedims(y.X)))
 pairwise(d::PreMetric, x::RowVecs, y::ColVecs) = pairwise(d, ColVecs(permutedims(x.X)), y)
+
+# Elements of a collection of inputs.
+# Zygote cannot map the cotangents of the elements of lazy collections such as `ColVecs` back
+# to the collection. Hence methods that act on individual elements should use this function,
+# which constructs them from the underlying data.
+_elements(x::AbstractVector) = x
+_elements(x::ColVecs) = collect(eachcol(x.X))
+_elements(x::RowVecs) = collect(eachrow(x.X))
 
 dim(x) = 0 # This is the passes-by-default choice. For a proper check, implement `KernelFunctions.dim` for your datatype.
 dim(x::AbstractVector) = dim(first(x))

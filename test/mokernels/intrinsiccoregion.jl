@@ -40,7 +40,9 @@
         icoregionkernel, Vector{Tuple{Float64,Int}}; dim_out=dims.out
     )
 
-    test_ADs(icoregionkernel; dims=dims)
+    test_ADs(icoregionkernel, vec(A * A' + I); dims=dims) do B
+        return IntrinsicCoregionMOKernel(kernel, Symmetric(reshape(B, dims.out, dims.out)))
+    end
 
     @test string(icoregionkernel) ==
         string("Intrinsic Coregion Kernel: ", kernel, " with ", dims.out, " outputs")

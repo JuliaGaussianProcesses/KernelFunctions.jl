@@ -23,7 +23,8 @@
         # Standardised tests.
         TestUtils.test_interface(k, Float64)
         TestUtils.test_interface(k, Vector{String})
-        test_ADs(WhiteKernel)
+        # Discontinuous at coinciding inputs
+        test_ADs(WhiteKernel; coinciding=false)
     end
     @testset "ConstantKernel" begin
         c = 2.0

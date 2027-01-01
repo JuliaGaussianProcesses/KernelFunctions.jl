@@ -1,7 +1,7 @@
 # Add our own pairwise function to be able to apply it on vectors
 
 function pairwise(d::PreMetric, X::AbstractVector, Y::AbstractVector)
-    return broadcast(d, X, permutedims(Y))
+    return _evaluate.(Ref(d), X, permutedims(Y))
 end
 
 pairwise(d::PreMetric, X::AbstractVector) = pairwise(d, X, X)
@@ -13,11 +13,11 @@ end
 pairwise!(d::PreMetric, out::AbstractMatrix, X::AbstractVector) = pairwise!(d, out, X, X)
 
 function pairwise(d::PreMetric, x::AbstractVector{<:Real})
-    return Distances_pairwise(d, reshape(x, :, 1); dims=1)
+    return _distances_pairwise(d, reshape(x, :, 1); dims=1)
 end
 
 function pairwise(d::PreMetric, x::AbstractVector{<:Real}, y::AbstractVector{<:Real})
-    return Distances_pairwise(d, reshape(x, :, 1), reshape(y, :, 1); dims=1)
+    return _distances_pairwise(d, reshape(x, :, 1), reshape(y, :, 1); dims=1)
 end
 
 function pairwise!(d::PreMetric, out::AbstractMatrix, x::AbstractVector{<:Real})
@@ -58,13 +58,13 @@ function colwise(d::Distances.UnionPreMetric, x::AbstractVector)
 end
 
 function colwise(d::PreMetric, x::ColVecs, y::ColVecs)
-    return Distances.colwise(d, x.X, y.X)
+    return _distances_colwise(d, x.X, y.X)
 end
 
 function colwise(d::PreMetric, x::RowVecs, y::RowVecs)
-    return Distances.colwise(d, x.X', y.X')
+    return _distances_colwise(d, x.X', y.X')
 end
 
 function colwise(d::PreMetric, x::AbstractVector, y::AbstractVector)
-    return map(d, x, y)
+    return map((xi, yi) -> _evaluate(d, xi, yi), x, y)
 end

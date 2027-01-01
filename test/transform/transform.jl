@@ -8,5 +8,6 @@
         @test IdentityTransform()(x) == x
         @test map(IdentityTransform(), x) == x
     end
-    test_ADs(() -> SEKernel() ∘ IdentityTransform())
+    # `SEKernel() ∘ IdentityTransform()` is simplified to `SEKernel()`
+    test_ADs(() -> TransformedKernel(SEKernel(), IdentityTransform()))
 end

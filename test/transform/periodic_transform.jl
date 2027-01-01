@@ -12,4 +12,5 @@
 
         @test kernelmatrix(k_eq_periodic, x) ≈ kernelmatrix(k_eq_transform, x)
     end
+    test_ADs(f -> SEKernel() ∘ PeriodicTransform(exp(only(f))), [0.3]; scalar_inputs=true)
 end
