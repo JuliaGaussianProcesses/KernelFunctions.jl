@@ -13,7 +13,9 @@
 
     test_interface(k; rtol=1e-5)
     @test repr(k) == "Fractional Brownian Motion Kernel (h = $(h))"
-    test_ADs(h -> FBMKernel(; h=only(h)), [h])
+    # Not differentiable at coinciding inputs for `h < 0.5`
+    test_ADs(h -> FBMKernel(; h=only(h)), [h]; coinciding=false)
+    test_ADs(() -> FBMKernel(; h=0.7))
     test_ADs(FBMKernel; scalar_inputs=true)
 
     @testset "scalar inputs" begin

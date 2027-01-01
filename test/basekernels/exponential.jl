@@ -59,8 +59,13 @@
         test_ADs(
             logγ -> GammaExponentialKernel(; gamma=exp(only(logγ))), [log(1 + 0.5 * rand())]
         )
-        # `d^γ` has an infinite derivative at `d = 0` for `γ < 1`
-        test_ADs(logγ -> GammaExponentialKernel(; gamma=exp(only(logγ))), [log(0.5)])
+        # `d^γ` has an infinite derivative at `d = 0` for `γ < 1`, and hence the kernel is not
+        # differentiable at coinciding inputs
+        test_ADs(
+            logγ -> GammaExponentialKernel(; gamma=exp(only(logγ))),
+            [log(0.5)];
+            coinciding=false,
+        )
         TestUtils.test_interface(GammaExponentialKernel(; γ=1.36))
 
         #Coherence :

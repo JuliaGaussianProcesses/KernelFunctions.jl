@@ -82,7 +82,7 @@ const KNOWN_AD_FAILURES = [
         issue=116,
     ),
     (;
-        kernel="RationalKernel",
+        kernel="RationalQuadraticKernel",
         backend=AutoEnzyme,
         scenarios=["kernelmatrix_diag(k, A, B"],
         fixed_in_julia=v"1.11",
