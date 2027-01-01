@@ -22,7 +22,7 @@ using Mooncake: Mooncake
 using ADTypes:
     AutoForwardDiff, AutoReverseDiff, AutoZygote, AutoMooncake, AutoFiniteDifferences
 using DifferentiationInterface: DifferentiationInterface as DI
-using DifferentiationInterfaceTest: Scenario, test_differentiation
+using DifferentiationInterfaceTest: Scenario
 
 using KernelFunctions: SimpleKernel, metric, kappa, ColVecs, RowVecs, TestUtils
 

@@ -39,16 +39,24 @@ function gradient_scenario(f, x, contexts::DI.Context...; name=nothing)
     return Scenario{:gradient,:out}(g, x, contexts...; res1, name)
 end
 
-"""Test the gradients computed by `backends` against the references of `scenarios`."""
+"""
+Test the values and gradients computed by `backends` against the references of `scenarios`.
+
+Almost all of the runtime is compilation, since every scenario is a new function. Hence we
+call a single DI operator per scenario, instead of using
+`DifferentiationInterfaceTest.test_differentiation`, which compiles and tests many variants
+of each operator (with and without preparation, strict and non-strict, ...).
+"""
 function test_gradients(scenarios; backends=DEFAULT_BACKENDS)
-    return test_differentiation(
-        backends,
-        scenarios;
-        testset_name="AD correctness",
-        isapprox=_isapprox_nothing,
-        atol=1e-8,
-        rtol=1e-5,
-    )
+    @testset "AD correctness" begin
+        @testset "$backend" for backend in backends
+            @testset "$(scen.name)" for scen in scenarios
+                y, grad = DI.value_and_gradient(scen.f, backend, scen.x, scen.contexts...)
+                @test y ≈ scen.y atol = 1e-8 rtol = 1e-5
+                @test _isapprox_nothing(grad, scen.res1; atol=1e-8, rtol=1e-5)
+            end
+        end
+    end
 end
 
 """Test the gradients of the kernel `kernelfunction(args)` w.r.t. its inputs and `args`."""
