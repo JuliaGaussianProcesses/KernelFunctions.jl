@@ -95,16 +95,14 @@ k(x, x') = c.
 
 See also: [`ZeroKernel`](@ref)
 """
-struct ConstantKernel{Tc<:Real} <: SimpleKernel
-    c::Tc
+@kwdef struct ConstantKernel{Tc<:Real} <: SimpleKernel
+    c::Tc = 1.0
 
     function ConstantKernel(c::Real)
         @check_args(ConstantKernel, c, c >= zero(c), "c ≥ 0")
         return new{typeof(c)}(c)
     end
 end
-
-ConstantKernel(; c::Real=1.0) = ConstantKernel(c)
 
 @functor ConstantKernel
 

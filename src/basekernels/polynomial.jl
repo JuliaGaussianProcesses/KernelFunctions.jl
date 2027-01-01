@@ -13,16 +13,14 @@ k(x, x'; c) = x^\\top x' + c.
 
 See also: [`PolynomialKernel`](@ref)
 """
-struct LinearKernel{Tc<:Real} <: SimpleKernel
-    c::Tc
+@kwdef struct LinearKernel{Tc<:Real} <: SimpleKernel
+    c::Tc = 0.0
 
     function LinearKernel(c::Real)
         @check_args(LinearKernel, c, c >= zero(c), "c ≥ 0")
         return new{typeof(c)}(c)
     end
 end
-
-LinearKernel(; c::Real=0.0) = LinearKernel(c)
 
 @functor LinearKernel
 
@@ -65,9 +63,9 @@ k(x, x'; c, \\nu) = (x^\\top x' + c)^\\nu.
 
 See also: [`LinearKernel`](@ref)
 """
-struct PolynomialKernel{Tc<:Real} <: SimpleKernel
-    degree::Int
-    c::Tc
+@kwdef struct PolynomialKernel{Tc<:Real} <: SimpleKernel
+    degree::Int = 2
+    c::Tc = 0.0
 
     function PolynomialKernel(degree::Int, c::Real)
         @check_args(PolynomialKernel, degree, degree >= one(degree), "degree ≥ 1")
@@ -75,8 +73,6 @@ struct PolynomialKernel{Tc<:Real} <: SimpleKernel
         return new{typeof(c)}(degree, c)
     end
 end
-
-PolynomialKernel(; degree::Int=2, c::Real=0.0) = PolynomialKernel(degree, c)
 
 # The degree of the polynomial kernel is a fixed discrete parameter
 function Functors.functor(::Type{<:PolynomialKernel}, x)
