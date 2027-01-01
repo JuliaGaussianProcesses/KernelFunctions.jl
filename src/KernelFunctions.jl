@@ -70,7 +70,6 @@ abstract type Kernel end
 abstract type SimpleKernel <: Kernel end
 
 include("utils.jl")
-include("distances/metric_style.jl")
 include("distances/pairwise.jl")
 include("distances/dotproduct.jl")
 include("distances/delta.jl")

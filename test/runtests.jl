@@ -185,7 +185,6 @@ include("test_utils.jl")
         end
 
         @testset "distances" begin
-            include("distances/metric_style.jl")
             include("distances/pairwise.jl")
             include("distances/dotproduct.jl")
             include("distances/delta.jl")

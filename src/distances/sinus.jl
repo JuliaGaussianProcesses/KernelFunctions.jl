@@ -1,5 +1,5 @@
-struct Sinus{T} <: Distances.UnionSemiMetric
-    r::Vector{T}
+struct Sinus{T,V<:AbstractVector{T}} <: Distances.UnionSemiMetric
+    r::V
 end
 
 Sinus(r::Real) = Sinus([r])
@@ -21,5 +21,3 @@ Distances.result_type(::Sinus{T}, Ta::Type, Tb::Type) where {T} = promote_type(T
     end
     return sum(abs2, sinpi.(a - b) ./ d.r)
 end
-
-metric_style(::Sinus) = ReductionStyle(+)

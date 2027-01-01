@@ -93,14 +93,6 @@ The following trait controls whether the dimensions of the inputs are checked fo
 requires_equal_dims
 ```
 
-The following trait controls whether kernels with a given metric can be evaluated on the GPU.
-```@docs
-KernelFunctions.metric_style
-KernelFunctions.MetricStyle
-KernelFunctions.PairwiseStyle
-KernelFunctions.ReductionStyle
-```
-
 ## Conditional Utilities
 To keep the dependencies of KernelFunctions lean, it uses [package extensions](https://pkgdocs.julialang.org/v1/creating-packages/#Conditional-loading-of-code-in-packages-(Extensions)) to
 conditionally load some code. In order to enable the following functions, load the required

@@ -15,6 +15,8 @@ Base.@propagate_inbounds function (dist::Delta)(a::AbstractArray, b::AbstractArr
 end
 
 Distances.result_type(::Delta, Ta::Type, Tb::Type) = Bool
-@inline Distances.eval_op(::Delta, a::Real, b::Real) = a == b
 
-metric_style(::Delta) = ReductionStyle(&)
+# `Delta` as a reduction over the features, which is how it is evaluated on the GPU
+@inline Distances.eval_start(::Delta, a, b) = true
+@inline Distances.eval_op(::Delta, a::Real, b::Real) = a == b
+@inline Distances.eval_reduce(::Delta, s1, s2) = s1 & s2

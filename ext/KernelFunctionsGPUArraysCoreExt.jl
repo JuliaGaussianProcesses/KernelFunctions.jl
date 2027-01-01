@@ -3,18 +3,22 @@ module KernelFunctionsGPUArraysCoreExt
 # Distances.jl computes `pairwise` and `colwise` with loops over the elements of `Array`s.
 # The methods in this extension express them as array operations that run on the GPU.
 
-using KernelFunctions:
-    KernelFunctions,
-    ARDTransform,
-    ColVecs,
-    RowVecs,
-    DotProduct,
-    Sinus,
-    PairwiseStyle,
-    ReductionStyle,
-    metric_style
-using KernelFunctions.Distances: Distances, PreMetric, UnionPreMetric
-using GPUArraysCore: AbstractGPUArray, AnyGPUMatrix, AnyGPUVector
+using KernelFunctions: KernelFunctions, ARDTransform, ColVecs, RowVecs, DotProduct, Sinus
+using KernelFunctions.Distances:
+    Distances,
+    CorrDist,
+    CosineDist,
+    Euclidean,
+    PreMetric,
+    SemiMetric,
+    SqEuclidean,
+    UnionMetrics,
+    UnionPreMetric,
+    WeightedEuclidean,
+    WeightedSqEuclidean
+using KernelFunctions.LinearAlgebra: diagind
+using GPUArraysCore: AbstractGPUArray, Adapt, AnyGPUMatrix, AnyGPUVector
+using GPUArraysCore.Adapt: adapt
 
 const GPUColVecs = ColVecs{<:Real,<:AnyGPUMatrix}
 const GPURowVecs = RowVecs{<:Real,<:AnyGPUMatrix}
@@ -37,47 +41,101 @@ function check_dims(X, Y)
     return nothing
 end
 
-# Reduce over the first dimension without materializing the broadcasted array
-function reduce_features(op, init, f, args...)
-    bc = Broadcast.instantiate(Broadcast.broadcasted(f, args...))
-    return dropdims(reduce(op, bc; dims=1, init); dims=1)
+# Metrics that contain arrays have to be moved to the GPU. `to` is a type of array, e.g.
+# `CuArray`, or describes how arguments of functions on the GPU are converted.
+adapt_metric(to, d::PreMetric) = adapt(to, d)
+adapt_metric(to, d::Sinus) = Sinus(adapt(to, d.r))
+function adapt_metric(to, d::Distances.WeightedMinkowski)
+    return Distances.WeightedMinkowski(adapt(to, d.weights), d.p)
+end
+for D in (
+    :PeriodicEuclidean,
+    :WeightedCityblock,
+    :WeightedEuclidean,
+    :WeightedHamming,
+    :WeightedSqEuclidean,
+)
+    @eval adapt_metric(to, d::Distances.$D) =
+        Distances.$D(adapt(to, Distances.parameters(d)))
 end
 
-neutral_element(::typeof(+), ::Type{T}) where {T} = zero(T)
-neutral_element(::typeof(&), ::Type{Bool}) = true
+array_type(X::AbstractGPUArray) = Base.typename(typeof(X)).wrapper
 
-# Distances between observations along the first dimension, broadcasted over the others
-evaluate_features(d::PreMetric, A, B) = evaluate_features(metric_style(d), d, A, B)
-function evaluate_features(style::ReductionStyle, d::PreMetric, A, B)
-    init = neutral_element(style.op, Distances.result_type(d, eltype(A), eltype(B)))
-    S = reduce_features(style.op, init, (a, b) -> Distances.eval_op(d, a, b), A, B)
-    return map(s -> Distances.eval_end(d, s), S)
+# Distance between a column of `X` and a column of `Y` as a function of their indices, which is
+# called on the GPU. It corresponds to `Distances._evaluate`, which can't be compiled for the GPU
+# because of its error messages.
+struct EvaluateColumns{D<:UnionMetrics,TX,TY}
+    metric::D
+    X::TX
+    Y::TY
 end
-function evaluate_features(style::ReductionStyle, d::Sinus, A, B)
-    size(A, 1) == length(d.r) || throw(
-        DimensionMismatch(
-            "dimensionality of the inputs ($(size(A, 1))) is not equal to the number of " *
-            "parameters ($(length(d.r)))",
-        ),
+function Adapt.adapt_structure(to, f::EvaluateColumns)
+    return EvaluateColumns(adapt_metric(to, f.metric), adapt(to, f.X), adapt(to, f.Y))
+end
+
+@inline function (f::EvaluateColumns)(i, j)
+    d = f.metric
+    p = Distances.parameters(d)
+    x = view(f.X, :, i)
+    y = view(f.Y, :, j)
+    @inbounds begin
+        s = eval_start(d, x, y)
+        for k in 1:size(f.X, 1)
+            v = if p === nothing
+                Distances.eval_op(d, x[k], y[k])
+            else
+                Distances.eval_op(d, x[k], y[k], p[k])
+            end
+            s = Distances.eval_reduce(d, s, v)
+        end
+    end
+    return Distances.eval_end(d, s)
+end
+
+Base.@propagate_inbounds eval_start(d, x, y) = Distances.eval_start(d, x, y)
+# `sum` is recursive, which is not supported by all GPUs
+Base.@propagate_inbounds function eval_start(::Distances.RenyiDivergence, x, y)
+    T = promote_type(eltype(x), eltype(y))
+    sx = sy = zero(T)
+    for k in 1:length(x)
+        sx += x[k]
+        sy += y[k]
+    end
+    return zero(T), zero(T), sx, sy
+end
+
+# Distances between the columns `i` of `X` and the columns `j` of `Y`
+function evaluate_columns(d::UnionMetrics, X, Y, i, j)
+    check_parameters(d, X)
+    K = similar(
+        X, Distances.result_type(d, X, Y), Broadcast.broadcast_shape(size(i), size(j))
     )
-    init = neutral_element(style.op, Distances.result_type(d, eltype(A), eltype(B)))
-    # `d` can't be captured by functions that run on the GPU since `d.r` is a `Vector`
-    r = copyto!(similar(A, eltype(d.r), length(d.r)), d.r)
-    return reduce_features(style.op, init, (a, b, p) -> abs2(sinpi(a - b) / p), A, B, r)
+    K .= EvaluateColumns(adapt_metric(array_type(X), d), X, Y).(i, j)
+    return K
 end
-function evaluate_features(::PairwiseStyle, d::PreMetric, A, B)
-    msg = "the metric $(nameof(typeof(d))) is not supported on the GPU, see `KernelFunctions.metric_style`"
-    throw(ArgumentError(msg))
+function evaluate_columns(::CorrDist, X, Y, i, j)
+    return evaluate_columns(CosineDist(), centralize(X), centralize(Y), i, j)
+end
+function evaluate_columns(d::PreMetric, X, Y, i, j)
+    return throw(
+        ArgumentError("the metric $(nameof(typeof(d))) is not supported on the GPU")
+    )
 end
 
-function pairwise_features(d::PreMetric, X, Y)
-    check_dims(X, Y)
-    return evaluate_features(d, X, reshape(Y, size(Y, 1), 1, size(Y, 2)))
+function check_parameters(d, X)
+    p = Distances.parameters(d)
+    p === nothing ||
+        size(X, 1) == length(p) ||
+        throw(
+            DimensionMismatch(
+                "dimensionality of the inputs ($(size(X, 1))) is not equal to the number " *
+                "of parameters of the metric ($(length(p)))",
+            ),
+        )
+    return nothing
 end
-function pairwise_features(::DotProduct, X, Y)
-    check_dims(X, Y)
-    return X' * Y
-end
+
+centralize(X) = X .- sum(X; dims=1) ./ size(X, 1)
 
 function colwise_features(d::PreMetric, X, Y)
     check_dims(X, Y)
@@ -86,7 +144,86 @@ function colwise_features(d::PreMetric, X, Y)
             "length of x ($(size(X, 2))) is not equal to that of y ($(size(Y, 2)))"
         ),
     )
-    return evaluate_features(d, X, Y)
+    return evaluate_columns(d, X, Y, axes(X, 2), axes(Y, 2))
+end
+
+function pairwise_features(d::PreMetric, X, Y)
+    check_dims(X, Y)
+    return pairwise_columns(d, X, Y)
+end
+function pairwise_features(d::PreMetric, X)
+    K = pairwise_columns(d, X, X)
+    if d isa SemiMetric # could be affected by rounding errors
+        view(K, diagind(K)) .= zero(eltype(K))
+    end
+    return K
+end
+
+pairwise_columns(d::PreMetric, X, Y) = evaluate_columns(d, X, Y, axes(X, 2), axes(Y, 2)')
+pairwise_columns(::DotProduct, X, Y) = X' * Y
+
+# As in Distances.jl, matrix multiplication is used if possible: it is much faster for a large
+# number of features.
+const GPUMatrix{T} = AbstractGPUArray{T,2}
+
+function pairwise_columns(
+    d::Union{Euclidean,SqEuclidean}, X::GPUMatrix{T}, Y::GPUMatrix{T}
+) where {T<:AbstractFloat}
+    X2 = sum(abs2, X; dims=1)
+    Y2 = X === Y ? X2 : sum(abs2, Y; dims=1)
+    if d.thresh > 0
+        return EvaluateSqDistances(d, X, Y).(X' * Y, X2', Y2, axes(X, 2), axes(Y, 2)')
+    end
+    return sq_distance.(Ref(d), X' * Y, X2', Y2)
+end
+
+@inline function sq_distance(d, xy, x2, y2)
+    return Distances.eval_end(d, max(x2 + y2 - 2 * xy, zero(xy)))
+end
+
+# Recalculate distances that are likely to be inaccurate, see `SqEuclidean`
+struct EvaluateSqDistances{D,TX,TY}
+    metric::D
+    X::TX
+    Y::TY
+end
+function Adapt.adapt_structure(to, f::EvaluateSqDistances)
+    return EvaluateSqDistances(f.metric, adapt(to, f.X), adapt(to, f.Y))
+end
+@inline function (f::EvaluateSqDistances)(xy, x2, y2, i, j)
+    v = max(x2 + y2 - 2 * xy, zero(xy))
+    if v < f.metric.thresh * (x2 + y2)
+        v = zero(v)
+        @inbounds for k in 1:size(f.X, 1)
+            v += abs2(f.X[k, i] - f.Y[k, j])
+        end
+    end
+    return Distances.eval_end(f.metric, v)
+end
+
+function pairwise_columns(
+    d::Union{WeightedEuclidean,WeightedSqEuclidean}, X::GPUMatrix{T}, Y::GPUMatrix{T}
+) where {T<:AbstractFloat}
+    check_parameters(d, X)
+    w = adapt(array_type(X), d.weights)
+    wY = w .* Y
+    X2 = sum(w .* abs2.(X); dims=1)
+    Y2 = X === Y ? X2 : sum(wY .* Y; dims=1)
+    f = d isa WeightedEuclidean ? Euclidean() : SqEuclidean()
+    return sq_distance.(Ref(f), X' * wY, X2', Y2)
+end
+
+function pairwise_columns(
+    ::CosineDist, X::GPUMatrix{T}, Y::GPUMatrix{T}
+) where {T<:AbstractFloat}
+    nX = sqrt.(sum(abs2, X; dims=1))
+    nY = X === Y ? nX : sqrt.(sum(abs2, Y; dims=1))
+    return max.(1 .- (X' * Y) ./ (nX' .* nY), zero(T))
+end
+
+function pairwise_columns(::CorrDist, X, Y)
+    Xc = centralize(X)
+    return pairwise_columns(CosineDist(), Xc, X === Y ? Xc : centralize(Y))
 end
 
 for T in (:GPUColVecs, :GPURowVecs, :GPUReals)
@@ -95,8 +232,7 @@ for T in (:GPUColVecs, :GPURowVecs, :GPUReals)
             return pairwise_features(d, features(x), features(y))
         end
         function KernelFunctions.pairwise(d::PreMetric, x::$T)
-            X = features(x)
-            return pairwise_features(d, X, X)
+            return pairwise_features(d, features(x))
         end
         function KernelFunctions.pairwise!(d::PreMetric, out::AbstractMatrix, x::$T, y::$T)
             return copyto!(out, KernelFunctions.pairwise(d, x, y))

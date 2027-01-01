@@ -62,12 +62,11 @@ function test_gpu(kernel, (x, y, z); kernel_gpu=kernel, broken=())
     end
 end
 
-# Custom metric that is supported on the GPU, see `KernelFunctions.metric_style`
+# Custom metric that implements the interface of `Distances.UnionMetrics`
 struct HalfCityblock <: Distances.UnionMetric end
 (d::HalfCityblock)(a, b) = Distances._evaluate(d, a, b, nothing)
 Distances.eval_op(::HalfCityblock, a, b) = abs(a - b)
 Distances.eval_end(::HalfCityblock, s) = s / 2
-KernelFunctions.metric_style(::HalfCityblock) = KernelFunctions.ReductionStyle(+)
 
 @testset "cuda" begin
     @test CUDA.functional()
@@ -81,14 +80,36 @@ KernelFunctions.metric_style(::HalfCityblock) = KernelFunctions.ReductionStyle(+
     inputs = ("Vector" => reals, "ColVecs" => colvecs, "RowVecs" => rowvecs)
 
     @testset "pairwise and colwise" begin
+        w = Float32[0.5, 1, 2]
         metrics = (
             Euclidean(),
             SqEuclidean(),
+            SqEuclidean(1e-3),
             Cityblock(),
+            Chebyshev(),
+            Minkowski(3.0f0),
+            TotalVariation(),
+            Hamming(),
+            Jaccard(),
+            BrayCurtis(),
+            CosineDist(),
+            CorrDist(),
+            SpanNormDist(),
+            RenyiDivergence(2.0f0),
+            ChiSqDist(),
+            KLDivergence(),
+            GenKLDivergence(),
+            JSDivergence(),
+            PeriodicEuclidean(w),
+            WeightedEuclidean(w),
+            WeightedSqEuclidean(w),
+            WeightedCityblock(w),
+            WeightedMinkowski(w, 3.0f0),
+            WeightedHamming(w),
             HalfCityblock(),
             KernelFunctions.DotProduct(),
             KernelFunctions.Delta(),
-            KernelFunctions.Sinus(Float32[0.5, 1, 2]),
+            KernelFunctions.Sinus(w),
         )
         @testset "$(nameof(typeof(d)))" for d in metrics
             X, Y, Z = map(x -> x.X, colvecs)
@@ -126,10 +147,28 @@ KernelFunctions.metric_style(::HalfCityblock) = KernelFunctions.ReductionStyle(+
             @test_throws DimensionMismatch KernelFunctions.colwise(d, xgpu, ygpu)
         end
 
-        # Unsupported metrics
         x = ColVecs(CuArray(first(colvecs).X))
-        @test_throws ArgumentError KernelFunctions.pairwise(Chebyshev(), x)
-        @test_throws ArgumentError KernelFunctions.colwise(Chebyshev(), x, x)
+
+        # Number of parameters and features differ
+        for d in (WeightedEuclidean(w[1:2]), KernelFunctions.Sinus(w[1:2]))
+            @test_throws DimensionMismatch KernelFunctions.pairwise(d, x)
+        end
+
+        # Parameters on the GPU
+        @test KernelFunctions.pairwise(WeightedEuclidean(CuArray(w)), x) ==
+            KernelFunctions.pairwise(WeightedEuclidean(w), x)
+
+        # Metric for Boolean features
+        b = rand(rng, Bool, 3, 5)
+        K = KernelFunctions.pairwise(RogersTanimoto(), ColVecs(CuArray(b)))
+        @test K isa CuArray
+        @test Array(K) ≈ KernelFunctions.pairwise(RogersTanimoto(), ColVecs(b)) nans = true
+
+        # Unsupported metrics
+        for d in (BhattacharyyaDist(), MeanAbsDeviation())
+            @test_throws ArgumentError KernelFunctions.pairwise(d, x)
+            @test_throws ArgumentError KernelFunctions.colwise(d, x, x)
+        end
     end
 
     # `reals` and `vecs` are the known failures for `Vector` and `ColVecs`/`RowVecs` inputs
