@@ -43,6 +43,8 @@ end
 
 Base.length(k::KernelSum) = length(k.kernels)
 
+requires_equal_dims(k::KernelSum) = any(requires_equal_dims, k.kernels)
+
 _sum(f, ks::Tuple, args...) = f(first(ks), args...) + _sum(f, Base.tail(ks), args...)
 _sum(f, ks::Tuple{Tx}, args...) where {Tx} = f(only(ks), args...)
 _sum(f, ks::AbstractVector, args...) = sum(k -> f(k, args...), ks)

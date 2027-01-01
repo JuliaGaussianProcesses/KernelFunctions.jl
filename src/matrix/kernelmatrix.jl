@@ -101,7 +101,7 @@ kernelmatrix_diag
 kernelmatrix!(K::AbstractMatrix, κ::Kernel, x::AbstractVector) = kernelmatrix!(K, κ, x, x)
 
 function kernelmatrix!(K::AbstractMatrix, κ::Kernel, x::AbstractVector, y::AbstractVector)
-    validate_inplace_dims(K, x, y)
+    validate_inplace_dims(κ, K, x, y)
     K .= κ.(x, permutedims(y))
     return K
 end
@@ -109,12 +109,12 @@ end
 kernelmatrix(κ::Kernel, x::AbstractVector) = kernelmatrix(κ, x, x)
 
 function kernelmatrix(κ::Kernel, x::AbstractVector, y::AbstractVector)
-    validate_inputs(x, y)
+    validate_inputs(κ, x, y)
     return κ.(x, permutedims(y))
 end
 
 function kernelmatrix_diag!(K::AbstractVector, κ::Kernel, x::AbstractVector)
-    validate_inplace_dims(K, x)
+    validate_inplace_dims(κ, K, x)
     return map!(x -> κ(x, x), K, x)
 end
 
@@ -133,7 +133,7 @@ kernelmatrix_diag(κ::Kernel, x::AbstractVector, y::AbstractVector) = map(κ, x,
 #
 
 function kernelmatrix!(K::AbstractMatrix, κ::SimpleKernel, x::AbstractVector)
-    validate_inplace_dims(K, x)
+    validate_inplace_dims(κ, K, x)
     pairwise!(metric(κ), K, x)
     return map!(x -> kappa(κ, x), K, K)
 end
@@ -141,7 +141,7 @@ end
 function kernelmatrix!(
     K::AbstractMatrix, κ::SimpleKernel, x::AbstractVector, y::AbstractVector
 )
-    validate_inplace_dims(K, x, y)
+    validate_inplace_dims(κ, K, x, y)
     pairwise!(metric(κ), K, x, y)
     return map!(x -> kappa(κ, x), K, K)
 end
@@ -151,7 +151,7 @@ function kernelmatrix(κ::SimpleKernel, x::AbstractVector)
 end
 
 function kernelmatrix(κ::SimpleKernel, x::AbstractVector, y::AbstractVector)
-    validate_inputs(x, y)
+    validate_inputs(κ, x, y)
     return map(x -> kappa(κ, x), pairwise(metric(κ), x, y))
 end
 

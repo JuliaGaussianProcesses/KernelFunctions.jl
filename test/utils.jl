@@ -1,3 +1,17 @@
+# Kernels on vectors of arbitrary, possibly different lengths
+struct VarLengthKernel <: Kernel end
+(::VarLengthKernel)(x, y) = sum(exp(-abs2(xi - yi)) for xi in x, yi in y)
+KernelFunctions.requires_equal_dims(::VarLengthKernel) = false
+
+struct SumDistance <: Distances.PreMetric end
+(::SumDistance)(x, y) = abs2(sum(x) - sum(y))
+Distances.result_type(::SumDistance, ::Type, ::Type) = Float64
+
+struct VarLengthSimpleKernel <: SimpleKernel end
+KernelFunctions.kappa(::VarLengthSimpleKernel, d::Real) = exp(-d)
+KernelFunctions.metric(::VarLengthSimpleKernel) = SumDistance()
+KernelFunctions.requires_equal_dims(::VarLengthSimpleKernel) = false
+
 @testset "utils" begin
     using KernelFunctions: vec_of_vecs, ColVecs, RowVecs
     rng, N, D = MersenneTwister(123456), 10, 4
@@ -168,5 +182,86 @@
 
         @test_nowarn KernelFunctions.validate_inputs(xx, yy)
         @test_nowarn KernelFunctions.validate_inputs(xx⁻, yy)
+
+        # The kernel decides whether the dimensions are checked.
+        strict = SqExponentialKernel()
+        lenient = ConstantKernel()
+        @test_throws DimensionMismatch KernelFunctions.validate_inputs(strict, x⁻, y)
+        @test KernelFunctions.validate_inputs(lenient, x⁻, y) === nothing
+        K = zeros(N1, N2)
+        @test_throws DimensionMismatch KernelFunctions.validate_inplace_dims(
+            strict, K, x⁻, y
+        )
+        @test_nowarn KernelFunctions.validate_inplace_dims(lenient, K, x⁻, y)
+        # The size of the output is always checked.
+        @test_throws DimensionMismatch KernelFunctions.validate_inplace_dims(
+            lenient, zeros(N1, N1), x⁻, y
+        )
+    end
+
+    @testset "requires_equal_dims" begin
+        requires_equal_dims = KernelFunctions.requires_equal_dims
+        se = SqExponentialKernel()
+        varlen = VarLengthKernel()
+        varlen_simple = VarLengthSimpleKernel()
+
+        @test requires_equal_dims(se)
+        @test requires_equal_dims(NeuralNetworkKernel())
+        @test requires_equal_dims(se ⊗ se)
+        @test !requires_equal_dims(ZeroKernel())
+        @test !requires_equal_dims(ConstantKernel())
+        @test !requires_equal_dims(se ∘ ScaleTransform(2.0))
+        for (k, expected) in ((se, true), (varlen, false))
+            @test requires_equal_dims(2.0 * k) == expected
+            @test requires_equal_dims(NormalizedKernel(k)) == expected
+            @test requires_equal_dims(k + varlen) == expected
+            @test requires_equal_dims(k * varlen) == expected
+            @test requires_equal_dims(KernelSum([varlen, k])) == expected
+            @test requires_equal_dims(KernelProduct([varlen, k])) == expected
+            primitives = KernelFunctions.Primitive(varlen, k)
+            nkn = KernelFunctions.NeuralKernelNetwork(primitives, identity)
+            @test requires_equal_dims(nkn) == expected
+        end
+
+        # Vectors of varying length, both within and between collections (#512).
+        # The lengths of the first elements differ for all pairs of collections.
+        x0 = [rand(rng, n) for n in (1, 4, 2)]
+        x1 = [rand(rng, n) for n in (3, 1, 5)]
+        x2 = [rand(rng, n) for n in (2, 2, 6, 1)]
+        @testset "$k" for k in (
+            varlen,
+            varlen_simple,
+            ConstantKernel(),
+            2.0 * varlen,
+            NormalizedKernel(varlen),
+            varlen + varlen_simple,
+            varlen * varlen_simple,
+            varlen + ConstantKernel(; c=0.5),
+            varlen ∘ ScaleTransform(0.5),
+            # The transformed inputs are of equal dimension.
+            se ∘ FunctionTransform(sum),
+            varlen + (se ∘ FunctionTransform(sum)),
+        )
+            test_interface(k, x0, x1, x2)
+        end
+
+        # Kernels that need inputs of the same dimension still check them.
+        y0 = [rand(rng, 2) for _ in 1:3]
+        y2 = [rand(rng, 3) for _ in 1:4]
+        @testset "$k" for k in (
+            se,
+            WienerKernel(),
+            NeuralNetworkKernel(),
+            2.0 * se,
+            se + varlen,
+            se * varlen,
+            se ∘ ScaleTransform(0.5),
+        )
+            for (a, b) in
+                ((y0, y2), (ColVecs(reduce(hcat, y0)), ColVecs(reduce(hcat, y2))))
+                @test_throws DimensionMismatch kernelmatrix(k, a, b)
+                @test_throws DimensionMismatch kernelmatrix!(zeros(3, 4), k, a, b)
+            end
+        end
     end
 end

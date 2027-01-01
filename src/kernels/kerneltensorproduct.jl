@@ -83,7 +83,7 @@ function _tensor_hadamard(f, kernels::Tuple{Any}, i::Int, xs...)
 end
 
 function kernelmatrix!(K::AbstractMatrix, k::KernelTensorProduct, x::AbstractVector)
-    validate_inplace_dims(K, x)
+    validate_inplace_dims(k, K, x)
     validate_domain(k, x)
 
     first_kernels, tail_kernels = Iterators.peel(k.kernels)
@@ -105,7 +105,7 @@ end
 function kernelmatrix!(
     K::AbstractMatrix, k::KernelTensorProduct, x::AbstractVector, y::AbstractVector
 )
-    validate_inplace_dims(K, x, y)
+    validate_inplace_dims(k, K, x, y)
     validate_domain(k, x)
 
     first_kernels, tail_kernels = Iterators.peel(k.kernels)
@@ -126,7 +126,7 @@ function kernelmatrix!(
 end
 
 function kernelmatrix_diag!(K::AbstractVector, k::KernelTensorProduct, x::AbstractVector)
-    validate_inplace_dims(K, x)
+    validate_inplace_dims(k, K, x)
     validate_domain(k, x)
 
     first_kernels, tail_kernels = Iterators.peel(k.kernels)
@@ -148,7 +148,7 @@ end
 function kernelmatrix_diag!(
     K::AbstractVector, k::KernelTensorProduct, x::AbstractVector, y::AbstractVector
 )
-    validate_inplace_dims(K, x, y)
+    validate_inplace_dims(k, K, x, y)
     validate_domain(k, x)
 
     first_kernels, tail_kernels = Iterators.peel(k.kernels)

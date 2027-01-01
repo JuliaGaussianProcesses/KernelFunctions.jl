@@ -19,36 +19,39 @@ struct ZeroKernel <: SimpleKernel end
 kappa(::ZeroKernel, ::Real) = false
 metric(::ZeroKernel) = Delta()
 
+# Does not depend on the inputs
+requires_equal_dims(::ZeroKernel) = false
+
 # Optimizations
 (::ZeroKernel)(x, y) = false
 kernelmatrix(::ZeroKernel, x::AbstractVector) = Falses(length(x), length(x))
-function kernelmatrix(::ZeroKernel, x::AbstractVector, y::AbstractVector)
-    validate_inputs(x, y)
+function kernelmatrix(k::ZeroKernel, x::AbstractVector, y::AbstractVector)
+    validate_inputs(k, x, y)
     return Falses(length(x), length(y))
 end
-function kernelmatrix!(K::AbstractMatrix, ::ZeroKernel, x::AbstractVector)
-    validate_inplace_dims(K, x)
+function kernelmatrix!(K::AbstractMatrix, k::ZeroKernel, x::AbstractVector)
+    validate_inplace_dims(k, K, x)
     return fill!(K, zero(eltype(K)))
 end
 function kernelmatrix!(
-    K::AbstractMatrix, ::ZeroKernel, x::AbstractVector, y::AbstractVector
+    K::AbstractMatrix, k::ZeroKernel, x::AbstractVector, y::AbstractVector
 )
-    validate_inplace_dims(K, x, y)
+    validate_inplace_dims(k, K, x, y)
     return fill!(K, zero(eltype(K)))
 end
 kernelmatrix_diag(::ZeroKernel, x::AbstractVector) = Falses(length(x))
-function kernelmatrix_diag(::ZeroKernel, x::AbstractVector, y::AbstractVector)
-    validate_inputs(x, y)
+function kernelmatrix_diag(k::ZeroKernel, x::AbstractVector, y::AbstractVector)
+    validate_inputs(k, x, y)
     return Falses(length(x))
 end
-function kernelmatrix_diag!(K::AbstractVector, ::ZeroKernel, x::AbstractVector)
-    validate_inplace_dims(K, x)
+function kernelmatrix_diag!(K::AbstractVector, k::ZeroKernel, x::AbstractVector)
+    validate_inplace_dims(k, K, x)
     return fill!(K, zero(eltype(K)))
 end
 function kernelmatrix_diag!(
-    K::AbstractVector, ::ZeroKernel, x::AbstractVector, y::AbstractVector
+    K::AbstractVector, k::ZeroKernel, x::AbstractVector, y::AbstractVector
 )
-    validate_inplace_dims(K, x, y)
+    validate_inplace_dims(k, K, x, y)
     return fill!(K, zero(eltype(K)))
 end
 
@@ -110,36 +113,39 @@ end
 kappa(κ::ConstantKernel, ::Real) = only(κ.c)
 metric(::ConstantKernel) = Delta()
 
+# Does not depend on the inputs
+requires_equal_dims(::ConstantKernel) = false
+
 # Optimizations
 (k::ConstantKernel)(x, y) = only(k.c)
 kernelmatrix(k::ConstantKernel, x::AbstractVector) = Fill(only(k.c), length(x), length(x))
 function kernelmatrix(k::ConstantKernel, x::AbstractVector, y::AbstractVector)
-    validate_inputs(x, y)
+    validate_inputs(k, x, y)
     return Fill(only(k.c), length(x), length(y))
 end
 function kernelmatrix!(K::AbstractMatrix, k::ConstantKernel, x::AbstractVector)
-    validate_inplace_dims(K, x)
+    validate_inplace_dims(k, K, x)
     return fill!(K, only(k.c))
 end
 function kernelmatrix!(
     K::AbstractMatrix, k::ConstantKernel, x::AbstractVector, y::AbstractVector
 )
-    validate_inplace_dims(K, x, y)
+    validate_inplace_dims(k, K, x, y)
     return fill!(K, only(k.c))
 end
 kernelmatrix_diag(k::ConstantKernel, x::AbstractVector) = Fill(only(k.c), length(x))
 function kernelmatrix_diag(k::ConstantKernel, x::AbstractVector, y::AbstractVector)
-    validate_inputs(x, y)
+    validate_inputs(k, x, y)
     return Fill(only(k.c), length(x))
 end
 function kernelmatrix_diag!(K::AbstractVector, k::ConstantKernel, x::AbstractVector)
-    validate_inplace_dims(K, x)
+    validate_inplace_dims(k, K, x)
     return fill!(K, only(k.c))
 end
 function kernelmatrix_diag!(
     K::AbstractVector, k::ConstantKernel, x::AbstractVector, y::AbstractVector
 )
-    validate_inplace_dims(K, x, y)
+    validate_inplace_dims(k, K, x, y)
     return fill!(K, only(k.c))
 end
 
