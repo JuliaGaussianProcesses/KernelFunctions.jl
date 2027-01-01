@@ -24,25 +24,54 @@ See also: [`ColVecs`](@ref), [`RowVecs`](@ref)
 kernelmatrix!
 
 """
-    kernelmatrix(κ::Kernel, x::AbstractVector)
+    kernelmatrix([T::Type,] κ::Kernel, x::AbstractVector)
 
 Compute the kernel `κ` for each pair of inputs in `x`.
 Returns a matrix of size `(length(x), length(x))` satisfying
 `kernelmatrix(κ, x)[p, q] == κ(x[p], x[q])`.
 
-    kernelmatrix(κ::Kernel, x::AbstractVector, y::AbstractVector)
+    kernelmatrix([T::Type,] κ::Kernel, x::AbstractVector, y::AbstractVector)
 
 Compute the kernel `κ` for each pair of inputs in `x` and `y`.
 Returns a matrix of size `(length(x), length(y))` satisfying
 `kernelmatrix(κ, x, y)[p, q] == κ(x[p], y[q])`.
 
-    kernelmatrix(κ::Kernel, X::AbstractMatrix; obsdim)
-    kernelmatrix(κ::Kernel, X::AbstractMatrix, Y::AbstractMatrix; obsdim)
+    kernelmatrix([T::Type,] κ::Kernel, X::AbstractMatrix; obsdim)
+    kernelmatrix([T::Type,] κ::Kernel, X::AbstractMatrix, Y::AbstractMatrix; obsdim)
 
-If `obsdim=1`, equivalent to `kernelmatrix(κ, RowVecs(X))` and
-`kernelmatrix(κ, RowVecs(X), RowVecs(Y))`, respectively.
-If `obsdim=2`, equivalent to `kernelmatrix(κ, ColVecs(X))` and
-`kernelmatrix(κ, ColVecs(X), ColVecs(Y))`, respectively.
+If `obsdim=1`, equivalent to `kernelmatrix([T,] κ, RowVecs(X))` and
+`kernelmatrix([T,] κ, RowVecs(X), RowVecs(Y))`, respectively.
+If `obsdim=2`, equivalent to `kernelmatrix([T,] κ, ColVecs(X))` and
+`kernelmatrix([T,] κ, ColVecs(X), ColVecs(Y))`, respectively.
+
+The optional first argument `T` is the desired type of the returned matrix, for example
+`Matrix{Float32}`. If it is omitted, the output type is determined by the kernel and the
+inputs. If it is given, the kernel matrix is computed as without `T` and then converted with
+`convert(T, K)`, so its entries can differ from the values above, e.g. due to rounding.
+
+Package extensions add specialized methods for some types:
+- `PDMat` (requires PDMats.jl): only for a single collection of inputs; a small term is
+  added to the diagonal to ensure positive definiteness.
+- `Kronecker.KroneckerProduct` (requires Kronecker.jl): a lazy Kronecker product, only for
+  some multi-output kernels and inputs.
+
+# Examples
+
+```jldoctest
+julia> x = [0.0, 1.0, 2.0];
+
+julia> kernelmatrix(LinearKernel(), x)
+3×3 Matrix{Float64}:
+ 0.0  0.0  0.0
+ 0.0  1.0  2.0
+ 0.0  2.0  4.0
+
+julia> kernelmatrix(Matrix{Float32}, LinearKernel(), x)
+3×3 Matrix{Float32}:
+ 0.0  0.0  0.0
+ 0.0  1.0  2.0
+ 0.0  2.0  4.0
+```
 
 See also: [`ColVecs`](@ref), [`RowVecs`](@ref)
 """
@@ -108,9 +137,17 @@ end
 
 kernelmatrix(κ::Kernel, x::AbstractVector) = kernelmatrix(κ, x, x)
 
+function kernelmatrix(::Type{T}, κ::Kernel, x::AbstractVector) where {T}
+    return convert(T, kernelmatrix(κ, x))
+end
+
 function kernelmatrix(κ::Kernel, x::AbstractVector, y::AbstractVector)
     validate_inputs(κ, x, y)
     return κ.(x, permutedims(y))
+end
+
+function kernelmatrix(::Type{T}, κ::Kernel, x::AbstractVector, y::AbstractVector) where {T}
+    return convert(T, kernelmatrix(κ, x, y))
 end
 
 function kernelmatrix_diag!(K::AbstractVector, κ::Kernel, x::AbstractVector)
@@ -189,8 +226,24 @@ function kernelmatrix(κ::Kernel, X::AbstractMatrix; obsdim::Union{Int,Nothing}=
     return kernelmatrix(κ, vec_of_vecs(X; obsdim=obsdim))
 end
 
+function kernelmatrix(
+    ::Type{T}, κ::Kernel, X::AbstractMatrix; obsdim::Union{Int,Nothing}=defaultobs
+) where {T}
+    return kernelmatrix(T, κ, vec_of_vecs(X; obsdim=obsdim))
+end
+
 function kernelmatrix(κ::Kernel, X::AbstractMatrix, Y::AbstractMatrix; obsdim=defaultobs)
     return kernelmatrix(κ, vec_of_vecs(X; obsdim=obsdim), vec_of_vecs(Y; obsdim=obsdim))
+end
+
+function kernelmatrix(
+    ::Type{T},
+    κ::Kernel,
+    X::AbstractMatrix,
+    Y::AbstractMatrix;
+    obsdim::Union{Int,Nothing}=defaultobs,
+) where {T}
+    return kernelmatrix(T, κ, vec_of_vecs(X; obsdim=obsdim), vec_of_vecs(Y; obsdim=obsdim))
 end
 
 function kernelmatrix_diag!(

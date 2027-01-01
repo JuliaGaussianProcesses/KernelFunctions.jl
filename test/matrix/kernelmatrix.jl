@@ -171,6 +171,27 @@ KernelFunctions.kappa(::ToySimpleKernel, d) = exp(-d / 2)
         end
     end
 
+    @testset "Output type" begin
+        rng = MersenneTwister(123456)
+        k = ToySimpleKernel()
+        X = randn(rng, 3, 4)
+        Y = randn(rng, 3, 4)
+
+        for T in (Matrix, Matrix{Float64}, Matrix{Float32}), obsdim in (1, 2)
+            x, y = obsdim == 1 ? (RowVecs(X), RowVecs(Y)) : (ColVecs(X), ColVecs(Y))
+
+            K = @inferred(kernelmatrix(T, k, x))
+            @test K isa T
+            @test K ≈ kernelmatrix(k, x)
+            @test kernelmatrix(T, k, X; obsdim=obsdim) == K
+
+            Kxy = @inferred(kernelmatrix(T, k, x, y))
+            @test Kxy isa T
+            @test Kxy ≈ kernelmatrix(k, x, y)
+            @test kernelmatrix(T, k, X, Y; obsdim=obsdim) == Kxy
+        end
+    end
+
     @testset "Multi Output Kernels" begin
         x = MOInput([rand(5) for _ in 1:4], 3)
         y = MOInput([rand(5) for _ in 1:4], 3)

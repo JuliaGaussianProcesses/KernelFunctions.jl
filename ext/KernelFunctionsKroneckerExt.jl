@@ -62,17 +62,45 @@ function _kernelmatrix_kroneckerjl_helper(
 end
 
 """
-    kronecker_kernelmatrix(
-        k::Union{IndependentMOKernel,IntrinsicCoregionMOKernel}, x::MOI, y::MOI
+    kernelmatrix(
+        ::Type{<:Kronecker.KroneckerProduct},
+        k::Union{IndependentMOKernel,IntrinsicCoregionMOKernel},
+        x::MOI,
+        y::MOI,
     ) where {MOI<:IsotopicMOInputsUnion}
 
-Requires Kronecker.jl: Computes the `kernelmatrix` for the `IndependentMOKernel` and the
-`IntrinsicCoregionMOKernel`, but returns a lazy kronecker product. This object can be very
-efficiently inverted or decomposed. See also [`kernelmatrix`](@ref).
+Compute the [`kernelmatrix`](@ref) for the multi-output kernel `k` with inputs `x` and `y`
+as a lazy Kronecker product.
+
+If `y` is omitted, the kernel matrix of `x` with itself is computed. The returned kernel
+matrix can be inverted or decomposed efficiently.
+
+!!! note
+    You have to load [Kronecker.jl](https://github.com/MichielStock/Kronecker.jl) to use this method.
+
+# Examples
+
+Pass the type `Kronecker.KroneckerProduct` as the first argument:
+
+```jldoctest
+julia> using Kronecker: Kronecker
+
+julia> k = IndependentMOKernel(SqExponentialKernel());
+
+julia> x = KernelFunctions.MOInputIsotopicByOutputs([0.0, 1.0, 2.0], 2);
+
+julia> K = kernelmatrix(Kronecker.KroneckerProduct, k, x);
+
+julia> K isa Kronecker.KroneckerProduct
+true
+
+julia> size(K)
+(6, 6)
+```
 """
-function KernelFunctions.kronecker_kernelmatrix(
-    k::Union{IndependentMOKernel,IntrinsicCoregionMOKernel}, x::MOI, y::MOI
-) where {MOI<:IsotopicMOInputsUnion}
+function KernelFunctions.kernelmatrix(
+    ::Type{T}, k::Union{IndependentMOKernel,IntrinsicCoregionMOKernel}, x::MOI, y::MOI
+)::T where {T<:Kronecker.KroneckerProduct,MOI<:IsotopicMOInputsUnion}
     x.out_dim == y.out_dim ||
         throw(DimensionMismatch("`x` and `y` must have the same `out_dim`"))
     Kfeatures = kernelmatrix(k.kernel, x.x, y.x)
@@ -80,24 +108,44 @@ function KernelFunctions.kronecker_kernelmatrix(
     return _kernelmatrix_kroneckerjl_helper(MOI, Kfeatures, Koutputs)
 end
 
-function KernelFunctions.kronecker_kernelmatrix(
-    k::Union{IndependentMOKernel,IntrinsicCoregionMOKernel}, x::MOI
-) where {MOI<:IsotopicMOInputsUnion}
+function KernelFunctions.kernelmatrix(
+    ::Type{T}, k::Union{IndependentMOKernel,IntrinsicCoregionMOKernel}, x::MOI
+)::T where {T<:Kronecker.KroneckerProduct,MOI<:IsotopicMOInputsUnion}
     Kfeatures = kernelmatrix(k.kernel, x.x)
     Koutputs = _mo_output_covariance(k, x.out_dim)
     return _kernelmatrix_kroneckerjl_helper(MOI, Kfeatures, Koutputs)
 end
 
-function KernelFunctions.kronecker_kernelmatrix(
-    k::MOKernel, x::IsotopicMOInputsUnion, y::IsotopicMOInputsUnion
+function KernelFunctions.kernelmatrix(
+    ::Type{<:Kronecker.KroneckerProduct}, k::Kernel, x::AbstractVector, y::AbstractVector=x
 )
     return throw(
-        ArgumentError("This kernel does not support a lazy kronecker kernelmatrix.")
+        ArgumentError(
+            "computation of the kernel matrix as a lazy Kronecker product is not " *
+            "supported for the given kernel and inputs",
+        ),
     )
 end
 
+# Deprecations
+function KernelFunctions.kronecker_kernelmatrix(
+    k::MOKernel, x::IsotopicMOInputsUnion, y::IsotopicMOInputsUnion
+)
+    Base.depwarn(
+        "`kronecker_kernelmatrix(k, x, y)` is deprecated, use " *
+        "`kernelmatrix(Kronecker.KroneckerProduct, k, x, y)` instead.",
+        :kronecker_kernelmatrix,
+    )
+    return kernelmatrix(Kronecker.KroneckerProduct, k, x, y)
+end
+
 function KernelFunctions.kronecker_kernelmatrix(k::MOKernel, x::IsotopicMOInputsUnion)
-    return KernelFunctions.kronecker_kernelmatrix(k, x, x)
+    Base.depwarn(
+        "`kronecker_kernelmatrix(k, x)` is deprecated, use " *
+        "`kernelmatrix(Kronecker.KroneckerProduct, k, x)` instead.",
+        :kronecker_kernelmatrix,
+    )
+    return kernelmatrix(Kronecker.KroneckerProduct, k, x)
 end
 
 end
