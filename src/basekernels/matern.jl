@@ -24,7 +24,7 @@ differentiable in the mean-square sense.
 $METRIC_WARNING
 See also: [`Matern12Kernel`](@ref), [`Matern32Kernel`](@ref), [`Matern52Kernel`](@ref), [`Matern72Kernel`](@ref)
 """
-struct MaternKernel{Tν <: Real, M} <: SimpleKernel
+struct MaternKernel{Tν<:Real,M} <: SimpleKernel
     ν::Vector{Tν}
     metric::M
 
