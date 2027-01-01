@@ -1,3 +1,16 @@
+# The GROUP is used to run different sets of tests in parallel on the GitHub Actions CI.
+# If you want to introduce a new group, ensure you also add it to .github/workflows/ci.yml
+# The group "CUDA" requires an NVIDIA GPU, hence it runs on Buildkite (see
+# .buildkite/pipeline.yml) and is not part of the default tests.
+const GROUP = get(ENV, "GROUP", "")
+
+# CUDA is not a regular test dependency to avoid precompiling it in all other groups.
+if GROUP == "CUDA"
+    using Pkg: Pkg
+    Pkg.add(; name="CUDA", version="6")
+    using CUDA
+end
+
 using KernelFunctions
 using Aqua
 using AxisArrays
@@ -34,10 +47,6 @@ using DifferentiationInterfaceTest: Scenario
 using KernelFunctions: SimpleKernel, metric, kappa, ColVecs, RowVecs, TestUtils
 
 using KernelFunctions.TestUtils: test_interface, test_type_stability
-
-# The GROUP is used to run different sets of tests in parallel on the GitHub Actions CI.
-# If you want to introduce a new group, ensure you also add it to .github/workflows/ci.yml
-const GROUP = get(ENV, "GROUP", "")
 
 # Writing tests:
 # 1. The file structure of the test should match precisely the file structure of src.
@@ -216,5 +225,10 @@ include("test_utils.jl")
                 ],
             )
         end
+    end
+
+    if GROUP == "CUDA"
+        include("cuda.jl")
+        @info "Ran tests on CUDA"
     end
 end
