@@ -3,7 +3,7 @@ name: CI
 on:
   push:
     branches:
-      - master
+      - main
   pull_request:
 
 concurrency:
@@ -27,6 +27,7 @@ jobs:
         arch:
           - x64
         group:
+          - 'Aqua'
           - 'Transform'
           - 'BaseKernels'
           - 'Kernels'
