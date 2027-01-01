@@ -13,6 +13,7 @@ using SpecialFunctions
 using StaticArrays
 using Statistics
 using Test
+using Enzyme: Enzyme
 using Zygote: Zygote
 using ForwardDiff: ForwardDiff
 using ReverseDiff: ReverseDiff
@@ -20,7 +21,13 @@ using FiniteDifferences: FiniteDifferences
 using Compat: only
 using Mooncake: Mooncake
 using ADTypes:
-    AutoForwardDiff, AutoReverseDiff, AutoZygote, AutoMooncake, AutoFiniteDifferences
+    AbstractADType,
+    AutoEnzyme,
+    AutoForwardDiff,
+    AutoMooncake,
+    AutoReverseDiff,
+    AutoZygote,
+    AutoFiniteDifferences
 using DifferentiationInterface: DifferentiationInterface as DI
 using DifferentiationInterfaceTest: Scenario, test_differentiation
 
