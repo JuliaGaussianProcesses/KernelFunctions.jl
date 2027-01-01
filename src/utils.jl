@@ -99,19 +99,19 @@ dim(x::ColVecs) = size(x.X, 1)
 
 _to_colvecs(x::AbstractVector{<:Real}) = ColVecs(reshape(x, 1, :))
 
-pairwise(d::PreMetric, x::ColVecs) = Distances_pairwise(d, x.X; dims=2)
-pairwise(d::PreMetric, x::ColVecs, y::ColVecs) = Distances_pairwise(d, x.X, y.X; dims=2)
+pairwise(d::PreMetric, x::ColVecs) = pairwise_cols(d, x.X)
+pairwise(d::PreMetric, x::ColVecs, y::ColVecs) = pairwise_cols(d, x.X, y.X)
 function pairwise(d::PreMetric, x::AbstractVector{<:AbstractVector{<:Real}}, y::ColVecs)
-    return Distances_pairwise(d, reduce(hcat, x), y.X; dims=2)
+    return pairwise_cols(d, reduce(hcat, x), y.X)
 end
 function pairwise(d::PreMetric, x::ColVecs, y::AbstractVector{<:AbstractVector{<:Real}})
-    return Distances_pairwise(d, x.X, reduce(hcat, y); dims=2)
+    return pairwise_cols(d, x.X, reduce(hcat, y))
 end
 function pairwise!(d::PreMetric, out::AbstractMatrix, x::ColVecs)
-    return Distances.pairwise!(d, out, x.X; dims=2)
+    return pairwise_cols!(d, out, x.X)
 end
 function pairwise!(d::PreMetric, out::AbstractMatrix, x::ColVecs, y::ColVecs)
-    return Distances.pairwise!(d, out, x.X, y.X; dims=2)
+    return pairwise_cols!(d, out, x.X, y.X)
 end
 
 """
@@ -170,19 +170,19 @@ Base.zero(x::RowVecs) = RowVecs(zero(x.X))
 
 dim(x::RowVecs) = size(x.X, 2)
 
-pairwise(d::PreMetric, x::RowVecs) = Distances_pairwise(d, x.X; dims=1)
-pairwise(d::PreMetric, x::RowVecs, y::RowVecs) = Distances_pairwise(d, x.X, y.X; dims=1)
+pairwise(d::PreMetric, x::RowVecs) = pairwise_rows(d, x.X)
+pairwise(d::PreMetric, x::RowVecs, y::RowVecs) = pairwise_rows(d, x.X, y.X)
 function pairwise(d::PreMetric, x::AbstractVector{<:AbstractVector{<:Real}}, y::RowVecs)
-    return Distances_pairwise(d, permutedims(reduce(hcat, x)), y.X; dims=1)
+    return pairwise_rows(d, permutedims(reduce(hcat, x)), y.X)
 end
 function pairwise(d::PreMetric, x::RowVecs, y::AbstractVector{<:AbstractVector{<:Real}})
-    return Distances_pairwise(d, x.X, permutedims(reduce(hcat, y)); dims=1)
+    return pairwise_rows(d, x.X, permutedims(reduce(hcat, y)))
 end
 function pairwise!(d::PreMetric, out::AbstractMatrix, x::RowVecs)
-    return Distances.pairwise!(d, out, x.X; dims=1)
+    return pairwise_rows!(d, out, x.X)
 end
 function pairwise!(d::PreMetric, out::AbstractMatrix, x::RowVecs, y::RowVecs)
-    return Distances.pairwise!(d, out, x.X, y.X; dims=1)
+    return pairwise_rows!(d, out, x.X, y.X)
 end
 
 # Resolve ambiguity error for ColVecs vs RowVecs. #346

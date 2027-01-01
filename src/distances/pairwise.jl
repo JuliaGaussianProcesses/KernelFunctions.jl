@@ -13,21 +13,21 @@ end
 pairwise!(d::PreMetric, out::AbstractMatrix, X::AbstractVector) = pairwise!(d, out, X, X)
 
 function pairwise(d::PreMetric, x::AbstractVector{<:Real})
-    return Distances_pairwise(d, reshape(x, :, 1); dims=1)
+    return pairwise_cols(d, reshape(x, 1, :))
 end
 
 function pairwise(d::PreMetric, x::AbstractVector{<:Real}, y::AbstractVector{<:Real})
-    return Distances_pairwise(d, reshape(x, :, 1), reshape(y, :, 1); dims=1)
+    return pairwise_cols(d, reshape(x, 1, :), reshape(y, 1, :))
 end
 
 function pairwise!(d::PreMetric, out::AbstractMatrix, x::AbstractVector{<:Real})
-    return Distances.pairwise!(d, out, reshape(x, :, 1); dims=1)
+    return pairwise_cols!(d, out, reshape(x, 1, :))
 end
 
 function pairwise!(
     d::PreMetric, out::AbstractMatrix, x::AbstractVector{<:Real}, y::AbstractVector{<:Real}
 )
-    return Distances.pairwise!(d, out, reshape(x, :, 1), reshape(y, :, 1); dims=1)
+    return pairwise_cols!(d, out, reshape(x, 1, :), reshape(y, 1, :))
 end
 
 # Also defines the colwise method for abstractvectors

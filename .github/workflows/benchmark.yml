@@ -27,7 +27,7 @@ jobs:
       - name: run benchmarks
         run: |
           using BenchmarkCI
-          BenchmarkCI.judge()
+          BenchmarkCI.judge(; baseline="origin/main")
           BenchmarkCI.displayjudgement()
         shell: julia --color=yes {0}
       # generate and record the benchmark result as markdown
